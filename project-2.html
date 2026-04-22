@@ -163,6 +163,30 @@
     .dark-mode .btn-edit { border-color: rgba(255,255,255,0.15); background: rgba(255,255,255,0.05); color: #FAFAFA; }
     .dark-mode .btn-edit:hover { background: rgba(255,255,255,0.1); }
     
+    /* Chat System */
+    .chat-bubble { max-width: 80%; padding: 12px 16px; font-size: 14px; line-height: 1.4; }
+    .chat-bubble.received { align-self: flex-start; background: #F2F2F7; color: #000; borderRadius: 18px 18px 18px 4px; }
+    .chat-bubble.sent { align-self: flex-end; background: var(--accent); color: #000; borderRadius: 18px 18px 4px 18px; fontWeight: 500; }
+    
+    .dark-mode .chat-sheet { background: #1C1C1E; }
+    .dark-mode .chat-bubble.received { background: #2C2C2E; color: #FFF; }
+    .dark-mode .chat-input { background: rgba(255,255,255,0.05); color: #FFF; border-color: rgba(255,255,255,0.1); }
+
+    @keyframes pulse {
+      0% { opacity: 1; }
+      50% { opacity: 0.5; }
+      100% { opacity: 1; }
+    }
+    
+    @keyframes progress {
+      0% { left: -100%; }
+      100% { left: 100%; }
+    }
+    
+    .live-truck-marker .marker-inner {
+      animation: pulse 2s infinite ease-in-out;
+    }
+
     /* Desktop Scaling */
     @media (min-width: 768px) {
       .floating-ui { padding: 24px; justify-content: space-between; }
@@ -185,23 +209,31 @@
     'Inactive': '#9CA3AF'
   };
 
+  const MARKER_ICONS = {
+    Location: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"></path><path d="M9 8h1"></path><path d="M9 12h1"></path><path d="M9 16h1"></path><path d="M14 8h1"></path><path d="M14 12h1"></path><path d="M14 16h1"></path><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"></path></svg>`,
+    Truck: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>`,
+    Employee: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>`,
+    Tool: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-5-5a4.5 4.5 0 0 0-6.36-6.36l5 5a4.5 4.5 0 0 0 6.36 6.36Z"></path><path d="m11.3 22-5-5A4.5 4.5 0 0 1 12.66 10.64l5 5A4.5 4.5 0 0 1 11.3 22Z"></path></svg>`
+  };
+
   const LOCATIONS = [
-    { id: 1, name: 'San Francisco Hub', coords: [37.7749, -122.4194], address: '123 Tech Lane', status: 'Active', region: 'NA' },
-    { id: 2, name: 'Berlin Regional', coords: [52.5200, 13.4050], address: 'Alexanderplatz 4', status: 'Remote', region: 'EMEA' },
-    { id: 3, name: 'Austin Storage', coords: [30.2672, -97.7431], address: 'Texas Ave 99', status: 'Inactive', region: 'NA' },
-    { id: 4, name: 'London Office', coords: [51.5074, -0.1278], address: 'City Road 1', status: 'Active', region: 'EMEA' },
-    { id: 5, name: 'Towson Global HQ', coords: [39.4015, -76.6019], address: '701 E Joppa Rd', status: 'Active', region: 'NA' },
-    { id: 6, name: 'New Britain Tools', coords: [41.6612, -72.7795], address: '1000 Stanley Dr', status: 'Active', region: 'NA' },
-    { id: 7, name: 'Charlotte Factory', coords: [35.2271, -80.8431], address: '400 South Tryon', status: 'Remote', region: 'NA' },
-    { id: 8, name: 'Monterrey Plant', coords: [25.6866, -100.3161], address: 'Parque Industrial', status: 'Active', region: 'LATAM' },
-    { id: 9, name: 'Sao Paulo Office', coords: [-23.5505, -46.6333], address: 'Av Paulista 1000', status: 'Remote', region: 'LATAM' },
-    { id: 10, name: 'Paris Design Center', coords: [48.8566, 2.3522], address: 'Champs-Elysees 12', status: 'Active', region: 'EMEA' },
-    { id: 11, name: 'Dubai Logistics', coords: [25.2048, 55.2708], address: 'JAFZA South', status: 'Inactive', region: 'EMEA' },
-    { id: 12, name: 'Bangalore Tech Center', coords: [12.9716, 77.5946], address: 'Electronic City', status: 'Remote', region: 'APAC' },
-    { id: 13, name: 'Shenzhen Manufacturing', coords: [22.5431, 114.0579], address: 'Baoan District', status: 'Active', region: 'APAC' },
-    { id: 14, name: 'Tokyo Sales', coords: [35.6762, 139.6503], address: 'Shibuya-ku', status: 'Active', region: 'APAC' },
-    { id: 15, name: 'Sydney Regional', coords: [-33.8688, 151.2093], address: 'George Street 500', status: 'Inactive', region: 'APAC' },
-    { id: 16, name: 'Toronto Distribution', coords: [43.6510, -79.3470], address: 'Mississauga East', status: 'Remote', region: 'NA' }
+    { id: 1, name: 'San Francisco Hub', coords: [37.7749, -122.4194], address: '123 Tech Lane', status: 'Active', region: 'NA', type: 'Location' },
+    { id: 2, name: 'Berlin Regional', coords: [52.5200, 13.4050], address: 'Alexanderplatz 4', status: 'Remote', region: 'EMEA', type: 'Location' },
+    { id: 3, name: 'Austin Storage', coords: [30.2672, -97.7431], address: 'Texas Ave 99', status: 'Inactive', region: 'NA', type: 'Location' },
+    { id: 4, name: 'London Office', coords: [51.5074, -0.1278], address: 'City Road 1', status: 'Active', region: 'EMEA', type: 'Location' },
+    { id: 5, name: 'Towson Global HQ', coords: [39.4015, -76.6019], address: '701 E Joppa Rd', status: 'Active', region: 'NA', type: 'Location' },
+    { id: 6, name: 'New Britain Tools', coords: [41.6612, -72.7795], address: '1000 Stanley Dr', status: 'Active', region: 'NA', type: 'Location' },
+    { id: 7, name: 'Charlotte Factory', coords: [35.2271, -80.8431], address: '400 South Tryon', status: 'Remote', region: 'NA', type: 'Location' },
+    { id: 8, name: 'Monterrey Plant', coords: [25.6866, -100.3161], address: 'Parque Industrial', status: 'Active', region: 'LATAM', type: 'Location' },
+    { id: 15, name: 'Sydney Regional', coords: [-33.8688, 151.2093], address: 'George Street 500', status: 'Inactive', region: 'APAC', type: 'Location' },
+  ];
+
+  const ASSETS = [
+    { id: 101, name: 'Truck 01 (East)', type: 'Truck', status: 'Active', coords: [40.7128, -74.0060] },
+    { id: 102, name: 'Truck 02 (West)', type: 'Truck', status: 'Active', coords: [34.0522, -118.2437] },
+    { id: 201, name: 'Elena R. (Site Mgr)', type: 'Employee', status: 'Active', coords: [39.4015, -76.5] },
+    { id: 202, name: 'Marco S. (Repair)', type: 'Employee', status: 'Remote', coords: [48.8566, 2.3522] },
+    { id: 301, name: 'Smart Drill XP', type: 'Tool', status: 'Active', coords: [52.52, 13.5] },
   ];
 
   function BottomSheet({ isOpen, onClose }) {
@@ -613,6 +645,70 @@
     );
   }
 
+  function ChatBottomSheet({ isOpen, onClose, targetName }) {
+    const [render, setRender] = useState(isOpen);
+    const [visible, setVisible] = useState(false);
+
+    useEffect(() => {
+      if (isOpen) {
+        setRender(true);
+        setTimeout(() => setVisible(true), 10);
+      } else {
+        setVisible(false);
+        setTimeout(() => setRender(false), 400);
+      }
+    }, [isOpen]);
+
+    if (!render) return null;
+
+    return (
+      <div className={`modal-overlay ${!visible ? 'closing' : ''}`} onClick={onClose}>
+        <div className="modal-sheet chat-sheet" style={{ maxHeight: '80vh' }} onClick={e => e.stopPropagation()}>
+          <div className="modal-handle"></div>
+          <div className="modal-header">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'var(--accent)', color: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '12px' }}>
+                {targetName?.charAt(0) || 'D'}
+              </div>
+              <div>
+                <h2 className="modal-title" style={{ fontSize: '17px', color: 'var(--text)' }}>{targetName || 'Dispatch'}</h2>
+                <div style={{ fontSize: '11px', color: '#22C55E', fontWeight: 600 }}>● Online</div>
+              </div>
+            </div>
+            <button className="modal-close" onClick={onClose}>✕</button>
+          </div>
+          <div className="modal-body" style={{ paddingBottom: '20px', display: 'flex', flexDirection: 'column', height: '400px' }}>
+            <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '16px', padding: '10px 0' }}>
+              <div className="chat-bubble received">
+                Hello! This is the automated dispatch system. How can I help you today?
+              </div>
+              <div className="chat-bubble sent">
+                I need a status update on the route to {targetName}.
+              </div>
+              <div className="chat-bubble received">
+                Truck 01 is currently 15 minutes away. All units are operational.
+              </div>
+            </div>
+            
+            <div style={{ display: 'flex', gap: '8px', marginTop: '16px' }}>
+              <input type="text" className="form-input chat-input" placeholder="Type a message..." style={{ borderRadius: '100px', padding: '12px 20px' }} />
+              <button style={{ 
+                width: '44px', height: '44px', borderRadius: '50%', 
+                background: 'linear-gradient(180deg, #FFD046 0%, #FFB600 100%)', 
+                border: '1px solid #E5A400', color: '#000', 
+                display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
+                boxShadow: '0 4px 10px rgba(255, 193, 6, 0.3), inset 0 1px 0 rgba(255,255,255,0.4)',
+                transition: 'all 0.2s'
+              }}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   function App() {
     const [selected, setSelected] = useState(LOCATIONS[0]);
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -620,17 +716,75 @@
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
     const [isFleetOpen, setIsFleetOpen] = useState(false);
     const [isAssetTrackingOpen, setIsAssetTrackingOpen] = useState(false);
+    const [isChatOpen, setIsChatOpen] = useState(false);
     const [isRouteActive, setIsRouteActive] = useState(false);
     const [selectedTruck, setSelectedTruck] = useState(1);
     const [selectedAsset, setSelectedAsset] = useState(1);
     const [mapStyle, setMapStyle] = useState('light');
     const [filter, setFilter] = useState('All');
+    const [truckIndex, setTruckIndex] = useState(0);
+    
+    // Massive Live Fleet for Super Admin View
+    const [liveFleet, setLiveFleet] = useState([
+      { id: 501, coords: [41.66, -72.77], targetIdx: 0, speed: 0.002, path: [[41.66, -72.77], [40.71, -74.00], [39.95, -75.16], [39.40, -76.60]] },
+      { id: 502, coords: [37.77, -122.41], targetIdx: 0, speed: 0.003, path: [[37.77, -122.41], [34.05, -118.24], [32.71, -117.16]] },
+      { id: 503, coords: [52.52, 13.40], targetIdx: 0, speed: 0.002, path: [[52.52, 13.40], [48.85, 2.35], [51.50, -0.12]] },
+      { id: 504, coords: [-23.55, -46.63], targetIdx: 0, speed: 0.004, path: [[-23.55, -46.63], [-22.90, -43.17], [-19.91, -43.93]] },
+      { id: 505, coords: [25.20, 55.27], targetIdx: 0, speed: 0.003, path: [[25.20, 55.27], [24.45, 54.37], [25.07, 55.13]] },
+      { id: 506, coords: [35.67, 139.65], targetIdx: 0, speed: 0.002, path: [[35.67, 139.65], [34.69, 135.50], [33.58, 130.40]] },
+      { id: 507, coords: [12.97, 77.59], targetIdx: 0, speed: 0.003, path: [[12.97, 77.59], [13.08, 80.27], [17.38, 78.48]] },
+      { id: 508, coords: [43.65, -79.34], targetIdx: 0, speed: 0.002, path: [[43.65, -79.34], [45.50, -73.56], [46.81, -71.20]] },
+      { id: 509, coords: [41.66, -72.77], targetIdx: 2, speed: 0.003, path: [[41.66, -72.77], [42.36, -71.05], [43.66, -70.25]] },
+      { id: 510, coords: [35.22, -80.84], targetIdx: 0, speed: 0.002, path: [[35.22, -80.84], [33.74, -84.38], [30.33, -81.65]] }
+    ]);
+
+    const [liveWorkers, setLiveWorkers] = useState([
+      { id: 601, coords: [39.40, -76.60], name: 'John D.', drift: 0 },
+      { id: 602, coords: [41.66, -72.77], name: 'Sarah M.', drift: 0 },
+      { id: 603, coords: [37.77, -122.41], name: 'Mike R.', drift: 0 },
+      { id: 604, coords: [52.52, 13.40], name: 'Hans K.', drift: 0 },
+      { id: 605, coords: [-23.55, -46.63], name: 'Lucas P.', drift: 0 }
+    ]);
+
+    useEffect(() => {
+      const interval = setInterval(() => {
+        // Move Fleet
+        setLiveFleet(current => current.map(truck => {
+          const target = truck.path[(truck.targetIdx + 1) % truck.path.length];
+          const step = truck.speed || 0.002;
+          const newLat = truck.coords[0] + (target[0] - truck.coords[0]) * step;
+          const newLng = truck.coords[1] + (target[1] - truck.coords[1]) * step;
+          const dist = Math.sqrt(Math.pow(target[0] - newLat, 2) + Math.pow(target[1] - newLng, 2));
+          const nextTargetIdx = dist < 0.05 ? (truck.targetIdx + 1) % truck.path.length : truck.targetIdx;
+          return { ...truck, coords: [newLat, newLng], targetIdx: nextTargetIdx };
+        }));
+
+        // Micro-move workers
+        setLiveWorkers(current => current.map(worker => ({
+          ...worker,
+          coords: [
+            worker.coords[0] + (Math.random() - 0.5) * 0.001,
+            worker.coords[1] + (Math.random() - 0.5) * 0.001
+          ]
+        })));
+      }, 50); // Faster updates for smooth "Uber" feel
+      return () => clearInterval(interval);
+    }, []);
+
+    useEffect(() => {
+      if (!isRouteActive) return;
+      const interval = setInterval(() => {
+        setTruckIndex(prev => (prev + 1) % 20); // Cycle through route points
+      }, 800);
+      return () => clearInterval(interval);
+    }, [isRouteActive, selectedTruck]);
     
     const mapRef = useRef(null);
     const instance = useRef(null);
     const tileLayerRef = useRef(null);
     const markersLayerRef = useRef(null);
     const routeLayerRef = useRef(null);
+    const liveMarkersRef = useRef({}); // Moved to top
 
     const getTileUrl = (style) => {
       if (style === 'dark') return 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
@@ -641,36 +795,85 @@
     useEffect(() => {
       if (!mapRef.current) return;
       instance.current = L.map(mapRef.current, { zoomControl: false, attributionControl: false }).setView(selected.coords, 5);
-      
       tileLayerRef.current = L.tileLayer(getTileUrl(mapStyle)).addTo(instance.current);
       markersLayerRef.current = L.featureGroup().addTo(instance.current);
-      
       return () => instance.current.remove();
     }, []);
 
+    // Optimized Marker Rendering
     useEffect(() => {
       if (!markersLayerRef.current) return;
-      markersLayerRef.current.clearLayers();
       
-      let filtered = LOCATIONS.filter(l => filter === 'All' || l.status === filter);
+      // 1. Clear static markers to handle filters
+      markersLayerRef.current.clearLayers();
+      const newLiveMarkers = {};
+
+      // 2. Render Static Locations (Unified Style)
+      let filteredLocs = LOCATIONS.filter(l => filter === 'All' || l.status === filter);
       if (isFleetOpen || isRouteActive) {
-        let activeIds = [];
-        if (selectedTruck === 1) activeIds = [6, 5, 7];
-        if (selectedTruck === 2) activeIds = [1, 3, 8];
-        if (selectedTruck === 3) activeIds = [4, 10, 2];
-        filtered = filtered.filter(l => activeIds.includes(l.id));
+        let activeIds = [6, 5, 7, 1, 3, 8, 4, 10, 2];
+        filteredLocs = filteredLocs.filter(l => activeIds.includes(l.id));
       }
       
-      filtered.forEach(loc => {
+      filteredLocs.forEach(loc => {
         const color = STATUS_COLORS[loc.status];
         const icon = L.divIcon({ 
-          className: 'custom-marker', 
-          html: `<div class="marker-inner" style="background-color: ${color}"></div>`, 
-          iconSize: [24, 24] 
+          className: 'custom-marker location-marker-premium', 
+          html: `<div class="marker-inner" style="background-color: ${color}; color: white; display: flex; align-items: center; justify-content: center; border-radius: 50%; border: 2px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.2);">${MARKER_ICONS.Location}</div>`, 
+          iconSize: [26, 26] 
         });
         L.marker(loc.coords, { icon }).addTo(markersLayerRef.current).on('click', () => setSelected(loc));
       });
+
+      // 3. Render Static Assets (Unified Style)
+      if (filter === 'All' || filter === 'Active') {
+        ASSETS.forEach(asset => {
+          const color = asset.type === 'Tool' ? '#A855F7' : STATUS_COLORS[asset.status];
+          const icon = L.divIcon({ 
+            className: 'custom-marker asset-marker-premium', 
+            html: `<div class="marker-inner" style="background-color: ${color}; color: white; display: flex; align-items: center; justify-content: center; border-radius: 50%; border: 2px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.2);">${MARKER_ICONS[asset.type]}</div>`, 
+            iconSize: [30, 30] 
+          });
+          L.marker(asset.coords, { icon }).addTo(markersLayerRef.current);
+        });
+      }
+
+      // 4. Initial Render for Live Fleet (Directly into Layer)
+      liveFleet.forEach(truck => {
+        const icon = L.divIcon({ 
+          className: 'custom-marker live-truck-marker', 
+          html: `<div class="marker-inner" style="background-color: var(--accent); color: #000; display: flex; align-items: center; justify-content: center; border-radius: 50%; box-shadow: 0 0 15px rgba(255, 193, 6, 0.5); border: 2px solid white; transition: all 0.5s linear;">${MARKER_ICONS.Truck}</div>`, 
+          iconSize: [32, 32] 
+        });
+        const marker = L.marker(truck.coords, { icon }).addTo(markersLayerRef.current);
+        newLiveMarkers[`truck-${truck.id}`] = marker;
+      });
+
+      // 5. Initial Render for Workers
+      liveWorkers.forEach(worker => {
+        const icon = L.divIcon({ 
+          className: 'custom-marker live-worker-marker', 
+          html: `<div class="marker-inner" style="background-color: #3B82F6; color: white; display: flex; align-items: center; justify-content: center; border-radius: 50%; box-shadow: 0 0 10px rgba(59, 130, 246, 0.5); border: 2px solid white;">${MARKER_ICONS.Employee}</div>`, 
+          iconSize: [30, 30] 
+        });
+        const marker = L.marker(worker.coords, { icon }).addTo(markersLayerRef.current);
+        newLiveMarkers[`worker-${worker.id}`] = marker;
+      });
+
+      liveMarkersRef.current = newLiveMarkers;
     }, [filter, isFleetOpen, isRouteActive, selectedTruck]);
+
+    // Fast Position Update Effect (Smooth like Uber)
+    useEffect(() => {
+      liveFleet.forEach(truck => {
+        const marker = liveMarkersRef.current[`truck-${truck.id}`];
+        if (marker) marker.setLatLng(truck.coords);
+      });
+      liveWorkers.forEach(worker => {
+        const marker = liveMarkersRef.current[`worker-${worker.id}`];
+        if (marker) marker.setLatLng(worker.coords);
+      });
+    }, [liveFleet, liveWorkers]);
 
     useEffect(() => {
       if (tileLayerRef.current) {
@@ -682,6 +885,8 @@
       if (instance.current && !isFleetOpen && !isRouteActive) instance.current.flyTo(selected.coords, 14, { duration: 1.2 });
     }, [selected, isFleetOpen, isRouteActive]);
 
+    const activeTruckMarker = useRef(null);
+
     useEffect(() => {
       if (!instance.current) return;
       if (isFleetOpen || isRouteActive) {
@@ -690,24 +895,18 @@
         } else {
           routeLayerRef.current.clearLayers();
         }
+        
         let routeCoords = [];
         let routeColor = '#FFC106';
 
         if (selectedTruck === 1) {
-          routeCoords = [
-            [41.6612, -72.7795], [41.3083, -72.9279], [41.1884, -73.1965], [40.7128, -74.0060], [40.2171, -74.7429], [39.9526, -75.1652], [39.7391, -75.5398], [39.6500, -75.7700], [39.4015, -76.6019],
-            [39.2904, -76.6122], [38.9072, -77.0369], [38.3032, -77.4605], [37.5407, -77.4360], [36.8529, -77.9339], [36.0014, -78.9012], [36.0726, -79.7920], [35.7915, -80.2526], [35.2271, -80.8431]
-          ];
+          routeCoords = [[41.6612, -72.7795], [41.3083, -72.9279], [41.1884, -73.1965], [40.7128, -74.0060], [40.2171, -74.7429], [39.9526, -75.1652], [39.7391, -75.5398], [39.6500, -75.7700], [39.4015, -76.6019], [39.2904, -76.6122], [38.9072, -77.0369], [38.3032, -77.4605], [37.5407, -77.4360], [36.8529, -77.9339], [36.0014, -78.9012], [36.0726, -79.7920], [35.7915, -80.2526], [35.2271, -80.8431]];
           routeColor = '#FFC106';
         } else if (selectedTruck === 2) {
-          routeCoords = [
-            [37.7749, -122.4194], [36.7783, -119.4179], [34.0522, -118.2437], [33.4484, -112.0740], [31.7619, -106.4850], [30.2672, -97.7431], [27.5064, -99.5075], [25.6866, -100.3161]
-          ];
+          routeCoords = [[37.7749, -122.4194], [36.7783, -119.4179], [34.0522, -118.2437], [33.4484, -112.0740], [31.7619, -106.4850], [30.2672, -97.7431], [27.5064, -99.5075], [25.6866, -100.3161]];
           routeColor = '#3B82F6';
         } else if (selectedTruck === 3) {
-          routeCoords = [
-            [51.5074, -0.1278], [51.1295, 1.3140], [50.9513, 1.8587], [48.8566, 2.3522], [50.8503, 4.3517], [50.9375, 6.9603], [52.3759, 9.7320], [52.5200, 13.4050]
-          ];
+          routeCoords = [[51.5074, -0.1278], [51.1295, 1.3140], [50.9513, 1.8587], [48.8566, 2.3522], [50.8503, 4.3517], [50.9375, 6.9603], [52.3759, 9.7320], [52.5200, 13.4050]];
           routeColor = '#A855F7';
         }
 
@@ -715,10 +914,27 @@
           color: routeColor,
           weight: 4,
           opacity: 0.9,
-          dashArray: isRouteActive ? null : '8, 8', // solid if dispatched
+          dashArray: isRouteActive ? null : '8, 8',
           lineCap: 'round',
           lineJoin: 'round'
         }).addTo(routeLayerRef.current);
+
+        // Moving Truck Animation
+        if (isRouteActive && routeCoords.length > 0) {
+          const idx = truckIndex % routeCoords.length;
+          const currentPos = routeCoords[idx];
+          const truckIcon = L.divIcon({
+            className: 'moving-truck-marker',
+            html: `<div style="background: white; padding: 6px; border-radius: 50%; box-shadow: 0 4px 15px ${routeColor}66; border: 2px solid ${routeColor}; color: ${routeColor}; display: flex; align-items: center; justify-content: center; transform: scale(1.2); transition: all 0.8s linear;">${MARKER_ICONS.Truck}</div>`,
+            iconSize: [36, 36]
+          });
+          
+          if (activeTruckMarker.current) {
+            activeTruckMarker.current.setLatLng(currentPos);
+          } else {
+            activeTruckMarker.current = L.marker(currentPos, { icon: truckIcon }).addTo(routeLayerRef.current);
+          }
+        }
         
         instance.current.fitBounds(routeLayerRef.current.getBounds(), { padding: [80, 80], maxZoom: 5 });
       } else {
@@ -726,16 +942,19 @@
           instance.current.removeLayer(routeLayerRef.current);
           routeLayerRef.current = null;
         }
+        activeTruckMarker.current = null;
       }
-    }, [isFleetOpen, isRouteActive, selectedTruck]);
+    }, [isFleetOpen, isRouteActive, selectedTruck, truckIndex]);
 
-    let displayedLocations = LOCATIONS.filter(l => filter === 'All' || l.status === filter);
+    const allItems = [...LOCATIONS, ...ASSETS];
+    let displayedLocations = allItems.filter(l => filter === 'All' || l.status === filter);
+    
     if (isFleetOpen || isRouteActive) {
       let activeIds = [];
-      if (selectedTruck === 1) activeIds = [6, 5, 7];
-      if (selectedTruck === 2) activeIds = [1, 3, 8];
+      if (selectedTruck === 1) activeIds = [6, 5, 7, 101]; // Adding truck 101 to active
+      if (selectedTruck === 2) activeIds = [1, 3, 8, 102]; // Adding truck 102 to active
       if (selectedTruck === 3) activeIds = [4, 10, 2];
-      displayedLocations = displayedLocations.filter(l => activeIds.includes(l.id)).sort((a, b) => activeIds.indexOf(a.id) - activeIds.indexOf(b.id));
+      displayedLocations = displayedLocations.filter(l => activeIds.includes(l.id));
     }
 
     return (
@@ -821,24 +1040,54 @@
                     </span>
                   </div>
                   
-                  <div style={{ flexShrink: 0 }}>
-                    <div style={{ display: 'flex', gap: '4px', marginBottom: '16px', background: 'var(--input-bg, rgba(0,0,0,0.05))', padding: '4px', borderRadius: '12px' }}>
-                      {['All', 'Active', 'Remote', 'Inactive', 'Routes'].map(f => (
-                        <button 
-                          key={f} 
-                          onClick={() => setFilter(f)}
-                          style={{ 
-                            flex: 1, padding: '6px 4px', borderRadius: '8px', border: 'none', 
-                            background: filter === f ? 'var(--item-active, white)' : 'transparent', 
-                            color: filter === f ? 'var(--text)' : 'var(--text-muted)',
-                            boxShadow: filter === f ? '0 2px 8px rgba(0,0,0,0.05)' : 'none',
-                            fontWeight: 500, cursor: 'pointer', fontSize: '12px', transition: 'all 0.2s', fontFamily: 'inherit'
-                          }}
-                        >
-                          {f}
-                        </button>
-                      ))}
-                    </div>
+                    <div style={{ flexShrink: 0 }}>
+                      <div style={{ display: 'flex', gap: '6px', marginBottom: '12px', background: 'var(--input-bg, rgba(0,0,0,0.05))', padding: '4px', borderRadius: '14px' }}>
+                        {['All', 'Active', 'Remote', 'Inactive', 'Routes'].map(f => {
+                          const count = f === 'Routes' ? 3 : (f === 'All' ? allItems.length : allItems.filter(l => l.status === f).length);
+                          const isActive = filter === f;
+                          return (
+                            <button 
+                              key={f} 
+                              onClick={() => setFilter(f)}
+                              style={{ 
+                                background: isActive ? '#FFF' : 'transparent',
+                                border: 'none',
+                                padding: '8px 12px',
+                                borderRadius: '10px',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'center',
+                                gap: '2px',
+                                transition: 'all 0.2s',
+                                minWidth: '60px',
+                                color: isActive ? '#000' : 'inherit',
+                                boxShadow: isActive ? '0 4px 12px rgba(0,0,0,0.15)' : 'none',
+                                fontWeight: 600, fontSize: '12px', fontFamily: 'inherit'
+                              }}
+                            >
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                {f !== 'All' && f !== 'Routes' && (
+                                  <div style={{ width: '4px', height: '4px', borderRadius: '50%', backgroundColor: STATUS_COLORS[f] }}></div>
+                                )}
+                                <span>{f}</span>
+                              </div>
+                              <span style={{ fontSize: '10px', opacity: isActive ? 0.8 : 0.4, fontWeight: 500 }}>{count}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      
+                      <div style={{ padding: '0 8px', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <div style={{ width: '2px', height: '14px', background: 'var(--accent)', borderRadius: '1px' }}></div>
+                        <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 500 }}>
+                          {filter === 'All' && `Monitoring all ${LOCATIONS.length} global assets.`}
+                          {filter === 'Active' && `${LOCATIONS.filter(l => l.status === 'Active').length} units currently operational.`}
+                          {filter === 'Remote' && `${LOCATIONS.filter(l => l.status === 'Remote').length} teams connected externally.`}
+                          {filter === 'Inactive' && `${LOCATIONS.filter(l => l.status === 'Inactive').length} offline units requiring attention.`}
+                          {filter === 'Routes' && `3 active logistics corridors identified.`}
+                        </span>
+                      </div>
                     
                     <input type="text" className="search-input" placeholder="Search everywhere..." style={{ marginBottom: '12px' }} />
                   </div>
@@ -875,17 +1124,49 @@
                         </div>
                       </div>
                     ) : (
-                      displayedLocations.map(loc => (
-                        <div key={loc.id} className={`list-item ${selected.id === loc.id ? 'active' : ''}`} onClick={() => setSelected(loc)}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                            <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: STATUS_COLORS[loc.status], flexShrink: 0 }}></div>
-                            <div>
-                              <div style={{ fontWeight: 500, fontSize: '15px' }}>{loc.name}</div>
-                              <div className="text-muted" style={{ fontSize: '13px', color: 'var(--text-muted)' }}>{loc.region} • {loc.address}</div>
+                      displayedLocations.map(loc => {
+                        const isMoving = isRouteActive && ((selectedTruck === 1 && [6, 5, 7].includes(loc.id)) || (selectedTruck === 2 && [1, 3, 8].includes(loc.id)) || (selectedTruck === 3 && [4, 10, 2].includes(loc.id)));
+                        return (
+                          <div key={loc.id} className={`list-item ${selected.id === loc.id ? 'active' : ''}`} onClick={() => setSelected(loc)} style={{ position: 'relative', overflow: 'hidden' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', width: '100%' }}>
+                              <div style={{ 
+                                width: '32px', height: '32px', borderRadius: '8px', 
+                                backgroundColor: isMoving ? 'var(--accent)' : (STATUS_COLORS[loc.status] + '15'), 
+                                color: isMoving ? '#000' : STATUS_COLORS[loc.status],
+                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                flexShrink: 0, transition: 'all 0.3s'
+                              }}>
+                                <div dangerouslySetInnerHTML={{ __html: MARKER_ICONS[loc.type || 'Location'] }} style={{ display: 'flex' }} />
+                              </div>
+                              <div style={{ flex: 1 }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                  <div style={{ fontWeight: 600, fontSize: '14.5px', color: 'var(--text)' }}>{loc.name}</div>
+                                  {isMoving && (
+                                    <div style={{ 
+                                      fontSize: '9px', fontWeight: 800, color: 'var(--accent)', 
+                                      background: 'rgba(255, 193, 6, 0.1)', padding: '2px 6px', 
+                                      borderRadius: '4px', letterSpacing: '0.5px',
+                                      animation: 'pulse 2s infinite'
+                                    }}>
+                                      MOVING
+                                    </div>
+                                  )}
+                                </div>
+                                <div className="text-muted" style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                                  {loc.region} • {loc.status}
+                                </div>
+                              </div>
                             </div>
+                            {isMoving && (
+                              <div style={{ 
+                                position: 'absolute', bottom: 0, left: 0, height: '2px', 
+                                background: 'var(--accent)', width: '100%',
+                                animation: 'progress 3s linear infinite'
+                              }}></div>
+                            )}
                           </div>
-                        </div>
-                      ))
+                        );
+                      })
                     )}
                   </div>
                 </>
@@ -980,7 +1261,18 @@
                 <h3 style={{ fontSize: '20px', fontWeight: 600, margin: '4px 0 16px' }}>{selected.name}</h3>
                 <div style={{ display: 'flex', gap: '8px' }}>
                   <button className="btn-edit">Edit</button>
-                  <button style={{ flex: 1, padding: '10px', borderRadius: '10px', border: '1px solid #E5A400', background: 'linear-gradient(180deg, #FFD046 0%, #FFB600 100%)', boxShadow: '0 4px 12px rgba(255, 193, 6, 0.3), inset 0 1px 0 rgba(255,255,255,0.4)', color: '#000', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.2s' }}>Archive</button>
+                  <button 
+                    onClick={() => setIsChatOpen(true)}
+                    style={{ 
+                    flex: 1, padding: '10px', borderRadius: '10px', border: '1px solid #E5A400', 
+                    background: 'linear-gradient(180deg, #FFD046 0%, #FFB600 100%)', 
+                    boxShadow: '0 4px 12px rgba(255, 193, 6, 0.3), inset 0 1px 0 rgba(255,255,255,0.4)', 
+                    color: '#000', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', 
+                    transition: 'all 0.2s', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' 
+                  }}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                    Live Chat
+                  </button>
                 </div>
               </div>
             )}
@@ -1017,6 +1309,7 @@
           onAssetTrackingClick={() => { setIsMenuOpen(false); setTimeout(() => { setIsAssetTrackingOpen(true); setIsFleetOpen(false); }, 300); }}
         />
         <SettingsBottomSheet isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} mapStyle={mapStyle} setMapStyle={setMapStyle} />
+        <ChatBottomSheet isOpen={isChatOpen} onClose={() => setIsChatOpen(false)} targetName={selected?.name} />
       </div>
     );
   }
