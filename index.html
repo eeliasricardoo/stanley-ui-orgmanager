@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SBD OrgManager | UI Case Studies</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #050505;
+            --surface-color: #111111;
+            --text-primary: #FFFFFF;
+            --text-secondary: #999999;
+            --accent: #FDB813; 
+            --accent-hover: #e5a40b;
+            --border-color: rgba(255, 255, 255, 0.08);
+            --card-bg: rgba(255, 255, 255, 0.02);
+            --card-border: rgba(255, 255, 255, 0.05);
+            --h1-gradient: linear-gradient(135deg, #fff 0%, #888 100%);
+            --demo-bg: #000;
+            --demo-header-bg: rgba(255,255,255,0.03);
+            --demo-border: rgba(255,255,255,0.08);
+            --radial-glow: radial-gradient(circle at 50% 0%, rgba(253, 184, 19, 0.05) 0%, transparent 60%);
+            --btn-text: #000;
+            --transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        [data-theme="light"] {
+            --bg-color: #F8F9FA;
+            --text-primary: #111111;
+            --text-secondary: #555555;
+            --accent: #FDB813;
+            --accent-hover: #e5a40b;
+            --border-color: rgba(0, 0, 0, 0.1);
+            --card-bg: #FFFFFF;
+            --card-border: rgba(0, 0, 0, 0.08);
+            --h1-gradient: linear-gradient(135deg, #111 0%, #666 100%);
+            --demo-bg: #E9ECEF;
+            --demo-header-bg: rgba(0,0,0,0.03);
+            --demo-border: rgba(0,0,0,0.1);
+            --radial-glow: radial-gradient(circle at 50% 0%, rgba(253, 184, 19, 0.15) 0%, transparent 60%);
+            --btn-text: #000;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+            background-image: var(--radial-glow);
+            transition: background-color 0.4s ease, color 0.4s ease;
+        }
+
+        /* Theme Toggle Button */
+        .theme-toggle {
+            position: fixed;
+            top: 2rem;
+            right: 2rem;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 0.8rem;
+            border-radius: 50%;
+            cursor: pointer;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .theme-toggle:hover {
+            transform: scale(1.1);
+            border-color: var(--accent);
+        }
+
+        .theme-toggle svg {
+            width: 20px;
+            height: 20px;
+            fill: currentColor;
+        }
+
+        /* Hide Moon in light mode, Hide Sun in dark mode */
+        [data-theme="light"] .icon-moon { display: block; }
+        [data-theme="light"] .icon-sun { display: none; }
+        :root:not([data-theme="light"]) .icon-moon { display: none; }
+        :root:not([data-theme="light"]) .icon-sun { display: block; }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 6rem 2rem;
+        }
+
+        header {
+            margin-bottom: 8rem;
+            text-align: center;
+        }
+
+        .eyebrow {
+            font-family: 'Space Grotesk', sans-serif;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: block;
+        }
+
+        h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 4.5rem;
+            font-weight: 700;
+            letter-spacing: -1.5px;
+            margin-bottom: 1.5rem;
+            line-height: 1.1;
+            background: var(--h1-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-desc {
+            color: var(--text-secondary);
+            font-size: 1.15rem;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .case-section {
+            margin-bottom: 10rem;
+            padding-bottom: 6rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .case-section:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .case-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 3rem;
+            gap: 2rem;
+        }
+
+        .case-title-wrapper {
+            flex: 1;
+        }
+
+        .case-number {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.2rem;
+            color: var(--accent);
+            margin-bottom: 0.5rem;
+            display: block;
+            font-weight: 700;
+            letter-spacing: 2px;
+        }
+
+        .case-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 3rem;
+            font-weight: 700;
+            letter-spacing: -1px;
+            color: var(--text-primary);
+        }
+
+        .btn-view {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background-color: var(--accent);
+            color: var(--btn-text);
+            text-decoration: none;
+            padding: 0.8rem 1.8rem;
+            border-radius: 100px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: var(--transition);
+            white-space: nowrap;
+        }
+
+        .btn-view:hover {
+            background-color: var(--accent-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(253, 184, 19, 0.2);
+        }
+
+        .case-preview-wrapper {
+            width: 100%;
+            height: 600px;
+            border-radius: 20px;
+            overflow: hidden;
+            margin-bottom: 4rem;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 30px 60px rgba(0,0,0,0.6);
+            background: var(--bg-color);
+            position: relative;
+        }
+
+        .case-preview-wrapper::before {
+            content: 'INTERACTIVE LIVE PREVIEW';
+            position: absolute;
+            top: 1.5rem;
+            right: 1.5rem;
+            background: rgba(253, 184, 19, 0.15);
+            color: var(--accent);
+            padding: 0.5rem 1rem;
+            border-radius: 100px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            z-index: 10;
+            pointer-events: none;
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(253, 184, 19, 0.3);
+        }
+
+        .case-hero-iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        /* Bento Grid Layout for Documentation */
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 1.5rem;
+        }
+
+        .info-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 2.5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            transition: background-color 0.4s, border-color 0.4s;
+        }
+
+        .info-card h3 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 1.2rem;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .info-card h3::before {
+            content: '';
+            display: block;
+            width: 6px;
+            height: 6px;
+            background: var(--accent);
+            border-radius: 2px;
+        }
+
+        .info-card p {
+            color: var(--text-secondary);
+            font-size: 1rem;
+            line-height: 1.7;
+            margin-bottom: 1.5rem;
+        }
+
+        .info-card p:last-child {
+            margin-bottom: 0;
+        }
+
+        /* Bullet Points for scannability */
+        .bullet-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .bullet-list li {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            line-height: 1.5;
+            padding-left: 1.5rem;
+            position: relative;
+        }
+
+        .bullet-list li::before {
+            content: '→';
+            position: absolute;
+            left: 0;
+            color: var(--accent);
+            font-weight: bold;
+        }
+
+        .bullet-list strong {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        /* Specific Card Placements */
+        .card-concept { grid-column: span 12; background: transparent; border: none; padding: 0; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); }
+        .card-concept p { font-size: 1.2rem; max-width: 800px; color: var(--text-primary); }
+        
+        .card-ui { grid-column: span 7; justify-content: flex-start; }
+        .card-demo { grid-column: span 5; padding: 0; border: none; background: transparent; display: flex; flex-direction: column; }
+        .card-colors { grid-column: span 6; justify-content: flex-start; }
+        .card-system { grid-column: span 6; justify-content: flex-start; }
+
+        @media (max-width: 900px) {
+            .card-ui, .card-demo, .card-colors, .card-system { grid-column: span 12; }
+        }
+
+        /* Color Palette */
+        .color-palette {
+            display: flex;
+            gap: 0.8rem;
+            margin-top: auto;
+        }
+
+        .color-swatch {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        /* UX Demos */
+        .ux-demo-wrapper {
+            background: var(--demo-bg);
+            border: 1px solid var(--demo-border);
+            border-radius: 20px;
+            overflow: hidden;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            transition: background-color 0.4s, border-color 0.4s;
+        }
+        
+        .ux-demo-header {
+            background: var(--demo-header-bg);
+            padding: 0.8rem 1.2rem;
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-secondary);
+            border-bottom: 1px solid var(--demo-border);
+        }
+
+        .ux-demo-body {
+            padding: 1.5rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex: 1;
+            position: relative;
+            min-height: 200px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Theme Toggle Button -->
+    <button class="theme-toggle" id="theme-toggle" aria-label="Toggle Theme">
+        <!-- Sun Icon for Dark Mode -->
+        <svg class="icon-sun" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 4V2M12 22V20M4 12H2M22 12H20M5.314 5.314L3.899 3.899M18.686 18.686L20.101 20.101M5.314 18.686L3.899 20.101M18.686 5.314L20.101 3.899M12 16C9.79086 16 8 14.2091 8 12C8 9.79086 9.79086 8 12 8C14.2091 8 16 9.79086 16 12C16 14.2091 14.2091 16 12 16Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <!-- Moon Icon for Light Mode -->
+        <svg class="icon-moon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        </svg>
+    </button>
+
+    <div class="container">
+        <header>
+            <span class="eyebrow">Design Documentation</span>
+            <h1>Interface & UX Analysis</h1>
+            <p class="header-desc">A deep dive into the UI decisions, color palettes, typography, and Design System fundamentals for each visual treatment.</p>
+        </header>
+
+        <!-- Case 3 -->
+        <section class="case-section">
+            <div class="case-header">
+                <div class="case-title-wrapper">
+                    <span class="case-number">CASE 03</span>
+                    <h2 class="case-title">Spatial Map</h2>
+                </div>
+                <a href="Treatment%203%20-%20Spatial%20Map.html" class="btn-view">View Interactive Prototype</a>
+            </div>
+
+            <div class="case-preview-wrapper">
+                <iframe src="Treatment%203%20-%20Spatial%20Map.html" class="case-hero-iframe" title="Spatial Map Preview"></iframe>
+            </div>
+
+            <div class="info-grid">
+                <div class="info-card card-concept">
+                    <h3>The Concept</h3>
+                    <p>Designed as a military-grade "Command Center" for logistics. Transforms dense tracking data into an interactive spatial environment where dispatchers monitor global routes in real-time with minimal visual fatigue.</p>
+                </div>
+
+                <div class="info-card card-ui">
+                    <h3>UX & Interface Decisions</h3>
+                    <ul class="bullet-list">
+                        <li><strong>Cognitive Load Reduction:</strong> Floating panels and neon status pins guide the eye instantly to critical alerts, preventing the visual fatigue caused by traditional data grids.</li>
+                        <li><strong>Functional Depth (Glassmorphism):</strong> Frosted glass isn't just an aesthetic choice; it solves a real UX problem by letting users read panel data without losing spatial context of the moving fleet behind it.</li>
+                        <li><strong>Touch Ergonomics (Fitts's Law):</strong> The "Action Island" navigation dock is anchored at the bottom for intuitive touch access on tablets, freeing the top viewport for critical map data.</li>
+                    </ul>
+                </div>
+
+                <div class="info-card card-demo">
+                    <div class="ux-demo-wrapper">
+                        <div class="ux-demo-header">Demo: Glassmorphism Depth</div>
+                        <div class="ux-demo-body" style="background: url('data:image/svg+xml;utf8,<svg width=\'20\' height=\'20\' xmlns=\'http://www.w3.org/2000/svg\'><circle cx=\'2\' cy=\'2\' r=\'1\' fill=\'%23222\'/></svg>');">
+                            <div style="position: absolute; width: 80px; height: 80px; border-radius: 50%; background: #FDB813; left: 25%; top: 25%; filter: blur(8px);"></div>
+                            <div style="position: relative; z-index: 1; width: 80%; height: 80px; border-radius: 12px; background: rgba(255,255,255,0.03); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center; font-weight: 500; font-size: 0.9rem; color: #fff; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
+                                Frosted Panel
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="info-card card-colors">
+                    <h3>Colors & Palette</h3>
+                    <p>A palette focused on clarity over geography. Frosted glass surfaces provide a neutral canvas, allowing the vibrant status pins (Active Green, Remote Blue, SBD Yellow) to immediately draw the eye across the map.</p>
+                    <div class="color-palette">
+                        <div class="color-swatch" style="background-color: #FFFFFF;"></div>
+                        <div class="color-swatch" style="background-color: #FFC106;"></div>
+                        <div class="color-swatch" style="background-color: #22C55E;"></div>
+                        <div class="color-swatch" style="background-color: #3B82F6;"></div>
+                    </div>
+                </div>
+
+                <div class="info-card card-system">
+                    <h3>Design System</h3>
+                    <ul class="bullet-list">
+                        <li><strong>Status-Driven:</strong> Visual language dictated by real-time states (Active, Alert).</li>
+                        <li><strong>Lightweight Assets:</strong> 1.5px stroke icons to reduce visual weight against the dark map.</li>
+                        <li><strong>Pill Shapes:</strong> Fully rounded chips encourage tap/click interactions natively.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Case 4 -->
+        <section class="case-section">
+            <div class="case-header">
+                <div class="case-title-wrapper">
+                    <span class="case-number">CASE 04</span>
+                    <h2 class="case-title">Editorial Bold</h2>
+                </div>
+                <a href="Treatment%204%20-%20Editorial%20Bold.html" class="btn-view">View Interactive Prototype</a>
+            </div>
+
+            <div class="case-preview-wrapper">
+                <iframe src="Treatment%204%20-%20Editorial%20Bold.html" class="case-hero-iframe" title="Editorial Bold Preview"></iframe>
+            </div>
+
+            <div class="info-grid">
+                <div class="info-card card-concept">
+                    <h3>The Concept</h3>
+                    <p>Behaves like a high-end financial journal (e.g., Bloomberg, WSJ). Designed specifically for C-level executives, it delivers an intelligence dashboard focusing on pure hard data analysis without the distraction of containers or 3D effects.</p>
+                </div>
+
+                <div class="info-card card-ui">
+                    <h3>UX & Interface Decisions</h3>
+                    <ul class="bullet-list">
+                        <li><strong>Containerless Design:</strong> Removes physical boxes to minimize cognitive load. The "Negative Space" acts as an invisible border, giving the brain room to process executive data instantly.</li>
+                        <li><strong>Brutalist Typography:</strong> Hierarchy is established 100% through extreme font weight and size contrasts, projecting authority, stability, and an elevated institutional standard.</li>
+                        <li><strong>SBD Yellow as a Highlighter:</strong> Instead of bathing the screen in brand colors, the iconic SBD Yellow is used with surgical precision to draw the eye strictly to vital metrics and active states.</li>
+                    </ul>
+                </div>
+
+                <div class="info-card card-demo">
+                    <div class="ux-demo-wrapper">
+                        <div class="ux-demo-header">Demo: Negative Space vs Boxes</div>
+                        <div class="ux-demo-body" style="display: flex; gap: 1.5rem; padding: 1rem;">
+                            <!-- Boxed -->
+                            <div style="flex: 1; border: 1px solid #333; padding: 1rem; border-radius: 8px; background: #0a0a0a; display: flex; flex-direction: column; justify-content: center;">
+                                <div style="font-size: 0.6rem; color: #888; margin-bottom: 0.5rem;">TRADITIONAL</div>
+                                <div style="font-size: 1rem; color: #fff; font-weight: bold; border-bottom: 1px solid #333; padding-bottom: 0.5rem;">$1.2M</div>
+                            </div>
+                            <!-- Editorial -->
+                            <div style="flex: 1; padding: 1rem; display: flex; flex-direction: column; justify-content: center;">
+                                <div style="font-size: 0.6rem; color: var(--accent); margin-bottom: 0.5rem;">EDITORIAL</div>
+                                <div style="font-size: 2rem; color: #fff; font-family: 'Space Grotesk', sans-serif; font-weight: 700; line-height: 1;">$1.2M</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="info-card card-colors">
+                    <h3>Colors & Palette</h3>
+                    <p>An almost strictly achromatic and minimalist palette ensures extreme legibility. The institutional yellow acts solely as a highlighter for critical metrics or active states.</p>
+                    <div class="color-palette">
+                        <div class="color-swatch" style="background-color: #0C0C0D;"></div>
+                        <div class="color-swatch" style="background-color: #141416;"></div>
+                        <div class="color-swatch" style="background-color: #F4F4F2;"></div>
+                        <div class="color-swatch" style="background-color: #FEBD17;"></div>
+                    </div>
+                </div>
+
+                <div class="info-card card-system">
+                    <h3>Design System</h3>
+                    <ul class="bullet-list">
+                        <li><strong>Typographic Tokens:</strong> Space Grotesk for headers, Inter for dense data tables.</li>
+                        <li><strong>Mathematical Grid:</strong> Strict top-to-bottom alignment provides inherent visual stability without drawing lines.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Case 5 -->
+        <section class="case-section">
+            <div class="case-header">
+                <div class="case-title-wrapper">
+                    <span class="case-number">CASE 05</span>
+                    <h2 class="case-title">Cinematic Hub</h2>
+                </div>
+                <a href="Treatment%205%20-%20Cinematic%20Hub.html" class="btn-view">View Interactive Prototype</a>
+            </div>
+
+            <div class="case-preview-wrapper">
+                <iframe src="Treatment%205%20-%20Cinematic%20Hub.html" class="case-hero-iframe" title="Cinematic Hub Preview"></iframe>
+            </div>
+
+            <div class="info-grid">
+                <div class="info-card card-concept">
+                    <h3>The Concept</h3>
+                    <p>Breaks the flat 2D plane. Creates a hyper-sensory experience inspired by Sci-Fi movie interfaces and luxury automotive dashboards, generating immediate emotional engagement.</p>
+                </div>
+
+                <div class="info-card card-ui">
+                    <h3>UX & Interface Decisions</h3>
+                    <ul class="bullet-list">
+                        <li><strong>Z-Axis (Depth):</strong> In UX psychology, elements that appear physically "closer" are instantly perceived as interactive.</li>
+                        <li><strong>Tactile-Visual Feedback:</strong> 3D tilt effects and reflective glares confirm interactivity instantly, reducing cognitive load.</li>
+                        <li><strong>Volumetric Layers:</strong> Shadows mimic physical refraction, not just flat dark shapes.</li>
+                    </ul>
+                </div>
+
+                <div class="info-card card-demo">
+                    <div class="ux-demo-wrapper">
+                        <div class="ux-demo-header">Demo: 3D Tilt Interaction</div>
+                        <div class="ux-demo-body" style="perspective: 800px; background: radial-gradient(circle at center, #1a1a1a 0%, #000 100%);">
+                            <div style="width: 140px; height: 80px; background: linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0.02)); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-size: 0.8rem; font-weight: 600; color: #fff; box-shadow: 0 10px 30px rgba(0,0,0,0.8); cursor: pointer; transition: transform 0.1s ease-out, box-shadow 0.1s; transform-style: preserve-3d;" onmousemove="const rect = this.getBoundingClientRect(); const x = event.clientX - rect.left; const y = event.clientY - rect.top; const xc = rect.width/2; const yc = rect.height/2; const dx = x - xc; const dy = y - yc; this.style.transform = `rotateY(${dx/3}deg) rotateX(${-dy/3}deg) scale3d(1.05, 1.05, 1.05)`; this.style.boxShadow = `${-dx/2}px ${dy/2 + 20}px 30px rgba(253, 184, 19, 0.2)`;" onmouseleave="this.style.transform = 'rotateY(0) rotateX(0) scale3d(1, 1, 1)'; this.style.boxShadow = '0 10px 30px rgba(0,0,0,0.8)';">
+                                <div style="transform: translateZ(15px);">Hover Me</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="info-card card-colors">
+                    <h3>Colors & Palette</h3>
+                    <p>Color is treated as "volumetric lighting". Yellow is not applied as a solid paint, but with luminous Drop Shadows imitating glowing LEDs and industrial neons.</p>
+                    <div class="color-palette">
+                        <div class="color-swatch" style="background-color: #050505;"></div>
+                        <div class="color-swatch" style="background-color: #121212;"></div>
+                        <div class="color-swatch" style="background-color: #1E1E1E;"></div>
+                        <div class="color-swatch" style="background-color: #FEBD17; box-shadow: 0 0 15px rgba(254,189,23,0.4);"></div>
+                    </div>
+                </div>
+
+                <div class="info-card card-system">
+                    <h3>Design System</h3>
+                    <ul class="bullet-list">
+                        <li><strong>Interaction Tokens:</strong> Custom cubic-bezier curves emulate physical and elastic weight.</li>
+                        <li><strong>Consistent Blurring:</strong> Standardized 20px blur across all translucent modals.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+
+
+    </div>
+
+    <script>
+        const themeToggle = document.getElementById('theme-toggle');
+        const root = document.documentElement;
+
+        // Check for saved theme preference
+        const savedTheme = localStorage.getItem('theme');
+        if (savedTheme) {
+            root.setAttribute('data-theme', savedTheme);
+        }
+
+        themeToggle.addEventListener('click', () => {
+            const currentTheme = root.getAttribute('data-theme');
+            if (currentTheme === 'light') {
+                root.removeAttribute('data-theme');
+                localStorage.setItem('theme', 'dark');
+            } else {
+                root.setAttribute('data-theme', 'light');
+                localStorage.setItem('theme', 'light');
+            }
+        });
+    </script>
+
+</body>
+</html>

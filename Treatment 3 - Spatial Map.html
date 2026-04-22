@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SBD Org Manager — Spatial UI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --glass-bg: rgba(255, 255, 255, 0.65);
+      --glass-border: rgba(255, 255, 255, 0.4);
+      --text: #1C1C1E;
+      --text-muted: #8E8E93;
+      --accent: #FFC106; /* SBD Yellow */
+    }
+    
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Geist', sans-serif; height: 100vh; overflow: hidden; color: var(--text); }
+    
+    #map-bg { position: absolute; inset: 0; z-index: 0; }
+    
+    .floating-ui {
+      position: absolute; inset: 0; z-index: 10; pointer-events: none;
+      display: flex; flex-direction: column; padding: 12px;
+    }
+    
+    .glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--glass-border);
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+      pointer-events: auto;
+    }
+    
+    .top-bar { flex: 1; display: flex; flex-direction: column; pointer-events: none; position: relative; gap: 12px; }
+    
+    .search-panel { width: 100%; max-height: 45vh; display: flex; flex-direction: column; pointer-events: auto; }
+    .selected-panel { pointer-events: auto; position: absolute; bottom: 0; left: 0; right: 0; z-index: 20; }
+    .legend-panel { display: none; pointer-events: auto; }
+    
+    /* Scrollbar Styling */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 10px; }
+    .dark-mode ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); }
+    
+    .search-input { width: 100%; border: none; background: rgba(0,0,0,0.05); padding: 12px 16px; border-radius: 12px; font-size: 16px; outline: none; margin-bottom: 16px; }
+    .search-input:focus { background: rgba(0,0,0,0.08); }
+    
+    .list-item { padding: 12px; border-radius: 12px; cursor: pointer; transition: background 0.2s; display: flex; justify-content: space-between; align-items: center; }
+    .list-item:hover { background: rgba(0,0,0,0.04); }
+    .list-item.active { background: white; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+    
+    .bottom-bar { display: flex; justify-content: center; margin-top: 12px; pointer-events: none; z-index: 30; }
+    .action-island { display: flex; gap: 12px; padding: 8px; border-radius: 100px; pointer-events: auto; }
+    
+    .btn-icon { width: 44px; height: 44px; border-radius: 50%; border: none; background: white; display: flex; justify-content: center; align-items: center; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.1); transition: transform 0.2s; }
+    .btn-icon:hover { transform: scale(1.05); }
+    .btn-icon.primary { background: linear-gradient(180deg, #FFD046 0%, #FFB600 100%); border: 1px solid #E5A400; color: #000; font-weight: bold; box-shadow: 0 4px 12px rgba(255, 193, 6, 0.3), inset 0 1px 0 rgba(255,255,255,0.4); }
+    
+    .custom-marker { background: white; border-radius: 50%; padding: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); display: flex; justify-content: center; align-items: center; }
+    .marker-inner { width: 12px; height: 12px; border-radius: 50%; }
+    
+    /* Bottom Sheet Modal Styles */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 1000;
+      background: rgba(0, 0, 0, 0.4); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      display: flex; align-items: flex-end; justify-content: center;
+      opacity: 1; transition: opacity 0.4s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .modal-overlay.closing { opacity: 0; pointer-events: none; backdrop-filter: blur(0px); -webkit-backdrop-filter: blur(0px); }
+    
+    .modal-sheet {
+      background: #FFFFFF;
+      width: 100%; max-width: 560px;
+      border-radius: 28px 28px 0 0;
+      border: 1px solid rgba(0,0,0,0.08); border-bottom: none;
+      color: #1C1C1E;
+      box-shadow: 0 -20px 60px rgba(0,0,0,0.15);
+      transform: translateY(0); transition: transform 0.4s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .modal-overlay.closing .modal-sheet { transform: translateY(100%); }
+
+    .modal-handle { width: 40px; height: 4px; border-radius: 2px; background: #E5E5EA; margin: 12px auto 0; }
+    
+    .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 24px 28px 16px; }
+    .modal-title { font-size: 20px; font-weight: 600; letter-spacing: -0.5px; }
+    .modal-close { background: transparent; border: none; color: #8E8E93; font-size: 20px; cursor: pointer; transition: color 0.2s; }
+    .modal-close:hover { color: #1C1C1E; }
+
+    .modal-body { padding: 0 28px 36px; }
+    
+    .form-group { margin-bottom: 20px; }
+    .form-label { display: block; font-size: 11px; font-weight: 600; color: #8E8E93; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+    .form-input {
+      width: 100%; background: #F2F2F7; border: 1px solid #E5E5EA; border-radius: 12px;
+      padding: 14px 16px; color: #1C1C1E; font-size: 15px; font-family: inherit; outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .form-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255, 193, 6, 0.25); }
+
+    .modal-actions { display: flex; gap: 12px; margin-top: 32px; }
+    .btn-cancel { flex: 1; background: transparent; border: 1px solid #D1D1D6; color: #1C1C1E; border-radius: 12px; padding: 14px; font-weight: 500; font-size: 15px; cursor: pointer; transition: background 0.2s; }
+    .btn-cancel:hover { background: #F2F2F7; }
+    .btn-submit { flex: 2; background: linear-gradient(180deg, #FFD046 0%, #FFB600 100%); border: 1px solid #E5A400; color: #000; border-radius: 12px; padding: 14px; font-weight: 600; font-size: 15px; cursor: pointer; transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1); box-shadow: 0 4px 14px rgba(255, 193, 6, 0.3), inset 0 1px 0 rgba(255,255,255,0.4); }
+    .btn-submit:hover { transform: translateY(-1px); }
+    .btn-submit:active { transform: translateY(1px); }
+    .btn-submit:focus { outline: none; }
+    
+    .menu-list { display: flex; flex-direction: column; gap: 4px; margin-top: -8px; }
+    .menu-item { display: flex; align-items: center; padding: 12px 16px; border-radius: 10px; cursor: pointer; transition: background 0.15s; background: transparent; }
+    .menu-item:hover { background: rgba(0,0,0,0.04); }
+    .menu-icon { width: 16px; height: 16px; margin-right: 12px; color: #8E8E93; display: flex; align-items: center; justify-content: center; }
+    
+    /* Settings Modal Specifics */
+    .map-style-btn { flex: 1; padding: 12px; border-radius: 12px; border: 1px solid #E5E5EA; background: #F9F9F8; cursor: pointer; font-weight: 500; font-family: inherit; transition: all 0.2s; color: #1C1C1E; }
+    .map-style-btn.active { border-color: var(--accent); background: #FFFBEB; }
+    .cluster-toggle-bg { display: flex; align-items: center; justify-content: space-between; padding: 16px; background: #F9F9F8; border-radius: 12px; border: 1px solid #E5E5EA; }
+    .cluster-text { font-weight: 500; font-size: 14px; color: #111; }
+    
+    /* Dark Mode Overrides */
+    .dark-mode { 
+      --glass-bg: rgba(20, 20, 24, 0.75);
+      --glass-border: rgba(255, 255, 255, 0.12);
+      --text: #FAFAFA;
+      --text-muted: #A1A1AA;
+      color: var(--text);
+    }
+    .dark-mode .glass-panel { background: var(--glass-bg); border-color: var(--glass-border); }
+    .dark-mode .search-input { background: rgba(255, 255, 255, 0.08); color: #FFF; }
+    .dark-mode .search-input::placeholder { color: #A1A1AA; }
+    .dark-mode .list-item.active { background: rgba(255, 255, 255, 0.1); box-shadow: none; }
+    .dark-mode .list-item:hover { background: rgba(255, 255, 255, 0.05); }
+    .dark-mode .btn-icon { background: #27272A; color: #FAFAFA; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+    .dark-mode .btn-icon.primary { background: linear-gradient(180deg, #FFD046 0%, #FFB600 100%); border: 1px solid #E5A400; color: #000; box-shadow: 0 4px 12px rgba(255, 193, 6, 0.3), inset 0 1px 0 rgba(255,255,255,0.4); }
+    .dark-mode .custom-marker { background: #27272A; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+    .dark-mode .modal-sheet { background: #18181B; color: #FAFAFA; border-color: rgba(255, 255, 255, 0.08); }
+    .dark-mode .modal-handle { background: #3F3F46; }
+    .dark-mode .modal-close { color: #A1A1AA; }
+    .dark-mode .modal-close:hover { color: #FFF; }
+    .dark-mode .form-input { background: #27272A; border-color: #3F3F46; color: #FFF; }
+    .dark-mode .btn-cancel { border-color: #3F3F46; color: #FFF; }
+    .dark-mode .btn-cancel:hover { background: #3F3F46; }
+    .dark-mode .menu-item:hover { background: rgba(255, 255, 255, 0.05); }
+    .dark-mode .form-label { color: #A1A1AA; }
+    .dark-mode .map-style-btn { border-color: #3F3F46; background: #27272A; color: #FFF; }
+    .dark-mode .map-style-btn.active { border-color: var(--accent); background: rgba(255, 193, 6, 0.1); }
+    .dark-mode .cluster-toggle-bg { background: #27272A; border-color: #3F3F46; }
+    .dark-mode .cluster-text { color: #FAFAFA; }
+    .dark-mode .dark-mode-card { background: #27272A !important; border-color: #3F3F46 !important; }
+    
+    .btn-edit { flex: 1; padding: 10px; border-radius: 10px; border: 1px solid #E5E5EA; background: #FFFFFF; font-weight: 500; cursor: pointer; color: #1C1C1E; font-family: inherit; transition: all 0.2s; }
+    .btn-edit:hover { background: #F2F2F7; }
+    .dark-mode .btn-edit { border-color: rgba(255,255,255,0.15); background: rgba(255,255,255,0.05); color: #FAFAFA; }
+    .dark-mode .btn-edit:hover { background: rgba(255,255,255,0.1); }
+    
+    /* Desktop Scaling */
+    @media (min-width: 768px) {
+      .floating-ui { padding: 24px; justify-content: space-between; }
+      .top-bar { flex-direction: row; justify-content: space-between; position: static; gap: 24px; align-items: flex-start; }
+      .search-panel { width: 360px; max-height: calc(100vh - 140px); }
+      .selected-panel { position: static; width: 300px; }
+      .legend-panel { display: flex; }
+      .bottom-bar { margin-top: 0; }
+    }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+  const { useState, useEffect, useRef } = React;
+
+  const STATUS_COLORS = {
+    'Active': '#22C55E',
+    'Remote': '#3B82F6',
+    'Inactive': '#9CA3AF'
+  };
+
+  const LOCATIONS = [
+    { id: 1, name: 'San Francisco Hub', coords: [37.7749, -122.4194], address: '123 Tech Lane', status: 'Active', region: 'NA' },
+    { id: 2, name: 'Berlin Regional', coords: [52.5200, 13.4050], address: 'Alexanderplatz 4', status: 'Remote', region: 'EMEA' },
+    { id: 3, name: 'Austin Storage', coords: [30.2672, -97.7431], address: 'Texas Ave 99', status: 'Inactive', region: 'NA' },
+    { id: 4, name: 'London Office', coords: [51.5074, -0.1278], address: 'City Road 1', status: 'Active', region: 'EMEA' },
+    { id: 5, name: 'Towson Global HQ', coords: [39.4015, -76.6019], address: '701 E Joppa Rd', status: 'Active', region: 'NA' },
+    { id: 6, name: 'New Britain Tools', coords: [41.6612, -72.7795], address: '1000 Stanley Dr', status: 'Active', region: 'NA' },
+    { id: 7, name: 'Charlotte Factory', coords: [35.2271, -80.8431], address: '400 South Tryon', status: 'Remote', region: 'NA' },
+    { id: 8, name: 'Monterrey Plant', coords: [25.6866, -100.3161], address: 'Parque Industrial', status: 'Active', region: 'LATAM' },
+    { id: 9, name: 'Sao Paulo Office', coords: [-23.5505, -46.6333], address: 'Av Paulista 1000', status: 'Remote', region: 'LATAM' },
+    { id: 10, name: 'Paris Design Center', coords: [48.8566, 2.3522], address: 'Champs-Elysees 12', status: 'Active', region: 'EMEA' },
+    { id: 11, name: 'Dubai Logistics', coords: [25.2048, 55.2708], address: 'JAFZA South', status: 'Inactive', region: 'EMEA' },
+    { id: 12, name: 'Bangalore Tech Center', coords: [12.9716, 77.5946], address: 'Electronic City', status: 'Remote', region: 'APAC' },
+    { id: 13, name: 'Shenzhen Manufacturing', coords: [22.5431, 114.0579], address: 'Baoan District', status: 'Active', region: 'APAC' },
+    { id: 14, name: 'Tokyo Sales', coords: [35.6762, 139.6503], address: 'Shibuya-ku', status: 'Active', region: 'APAC' },
+    { id: 15, name: 'Sydney Regional', coords: [-33.8688, 151.2093], address: 'George Street 500', status: 'Inactive', region: 'APAC' },
+    { id: 16, name: 'Toronto Distribution', coords: [43.6510, -79.3470], address: 'Mississauga East', status: 'Remote', region: 'NA' }
+  ];
+
+  function BottomSheet({ isOpen, onClose }) {
+    const [render, setRender] = useState(isOpen);
+    const [visible, setVisible] = useState(false);
+
+    useEffect(() => {
+      if (isOpen) {
+        setRender(true);
+        setTimeout(() => setVisible(true), 10);
+      } else {
+        setVisible(false);
+        setTimeout(() => setRender(false), 400);
+      }
+    }, [isOpen]);
+
+    if (!render) return null;
+
+    return (
+      <div className={`modal-overlay ${!visible ? 'closing' : ''}`} onClick={onClose}>
+        <div className="modal-sheet" onClick={e => e.stopPropagation()}>
+          <div className="modal-handle"></div>
+          <div className="modal-header">
+            <h2 className="modal-title">New Organization</h2>
+            <button className="modal-close" onClick={onClose}>✕</button>
+          </div>
+          <div className="modal-body">
+            <div className="form-group">
+              <label className="form-label">Organization Name</label>
+              <input type="text" className="form-input" placeholder="Acme Corp" />
+            </div>
+            <div className="form-group">
+              <label className="form-label">Slug</label>
+              <input type="text" className="form-input" placeholder="acme-corp" />
+            </div>
+            <div className="form-group">
+              <label className="form-label">Primary Region</label>
+              <input type="text" className="form-input" placeholder="US West" />
+            </div>
+            <div className="modal-actions">
+              <button className="btn-cancel" onClick={onClose}>Cancel</button>
+              <button className="btn-submit">Create organization</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  function MenuBottomSheet({ isOpen, onClose, onFleetClick, onAssetTrackingClick }) {
+    const [render, setRender] = useState(isOpen);
+    const [visible, setVisible] = useState(false);
+
+    useEffect(() => {
+      if (isOpen) {
+        setRender(true);
+        setTimeout(() => setVisible(true), 10);
+      } else {
+        setVisible(false);
+        setTimeout(() => setRender(false), 400);
+      }
+    }, [isOpen]);
+
+    if (!render) return null;
+
+    return (
+      <div className={`modal-overlay ${!visible ? 'closing' : ''}`} onClick={onClose}>
+        <div className="modal-sheet" onClick={e => e.stopPropagation()}>
+          <div className="modal-handle"></div>
+          <div className="modal-header">
+            <h2 className="modal-title" style={{ fontSize: '17px', fontWeight: 600, letterSpacing: '-0.02em' }}>Menu</h2>
+            <button className="modal-close" onClick={onClose}><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg></button>
+          </div>
+          <div className="modal-body" style={{ paddingBottom: '32px' }}>
+            <div className="menu-list">
+              <div className="menu-item" style={{ alignItems: 'flex-start', padding: '12px 16px', cursor: 'pointer' }}>
+                <div className="menu-icon" style={{ marginTop: '2px' }}>
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="2" y="5" width="10" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.3"/><path d="M5 5V3.5a2 2 0 014 0V5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  <span style={{ fontSize: '14px', fontWeight: 500, color: 'inherit', lineHeight: '1.2' }}>Organizations</span>
+                  <span style={{ fontSize: '12px', color: '#8E8E93', marginTop: '4px' }}>Global enterprise hierarchy</span>
+                </div>
+              </div>
+              <div className="menu-item" style={{ alignItems: 'flex-start', padding: '12px 16px', cursor: 'pointer' }}>
+                <div className="menu-icon" style={{ marginTop: '2px' }}>
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="6" r="3" stroke="currentColor" strokeWidth="1.4"/><path d="M7 9v3.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  <span style={{ fontSize: '14px', fontWeight: 500, color: 'inherit', lineHeight: '1.2' }}>Locations</span>
+                  <span style={{ fontSize: '12px', color: '#8E8E93', marginTop: '4px' }}>Operational hubs & sites</span>
+                </div>
+              </div>
+              <div className="menu-item" style={{ alignItems: 'flex-start', padding: '12px 16px', cursor: 'pointer' }}>
+                <div className="menu-icon" style={{ marginTop: '2px' }}>
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="4" r="2.5" stroke="currentColor" strokeWidth="1.3"/><path d="M3 12c0-2.2 1.8-4 4-4s4 1.8 4 4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  <span style={{ fontSize: '14px', fontWeight: 500, color: 'inherit', lineHeight: '1.2' }}>Users & Roles</span>
+                  <span style={{ fontSize: '12px', color: '#8E8E93', marginTop: '4px' }}>Permissions & team access</span>
+                </div>
+              </div>
+              <div className="menu-item" style={{ alignItems: 'flex-start', padding: '12px 16px', cursor: 'pointer' }} onClick={onFleetClick}>
+                <div className="menu-icon" style={{ marginTop: '2px' }}>
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M1.5 4.5h6v4.5h-6v-4.5zM7.5 5.5h2.5l2 1.5v2h-4.5v-3.5z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/><circle cx="3.5" cy="9.5" r="1.2" stroke="currentColor" strokeWidth="1.3"/><circle cx="10" cy="9.5" r="1.2" stroke="currentColor" strokeWidth="1.3"/></svg>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  <span style={{ fontSize: '14px', fontWeight: 500, color: 'inherit', lineHeight: '1.2' }}>Fleet & Routing</span>
+                  <span style={{ fontSize: '12px', color: '#8E8E93', marginTop: '4px' }}>Tool pickups & cost optimization</span>
+                </div>
+              </div>
+              <div className="menu-item" style={{ alignItems: 'flex-start', padding: '12px 16px', cursor: 'pointer' }} onClick={onAssetTrackingClick}>
+                <div className="menu-icon" style={{ marginTop: '2px' }}>
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 3h8v8H3z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/><path d="M3 6h8M6 3v8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  <span style={{ fontSize: '14px', fontWeight: 500, color: 'inherit', lineHeight: '1.2' }}>Asset Tracking</span>
+                  <span style={{ fontSize: '12px', color: '#8E8E93', marginTop: '4px' }}>Real-time equipment monitoring</span>
+                </div>
+              </div>
+              <div className="menu-item" style={{ alignItems: 'flex-start', padding: '12px 16px', cursor: 'pointer' }}>
+                <div className="menu-icon" style={{ marginTop: '2px' }}>
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1.5L2 4v4c0 3.5 3.5 5.5 5 6 1.5-.5 5-2.5 5-6V4l-5-2.5z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/><path d="M5 7.5l1.5 1.5 3-3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  <span style={{ fontSize: '14px', fontWeight: 500, color: 'inherit', lineHeight: '1.2' }}>Safety & Compliance</span>
+                  <span style={{ fontSize: '12px', color: '#8E8E93', marginTop: '4px' }}>Incident reporting & OSHA logs</span>
+                </div>
+              </div>
+              <div className="menu-item" style={{ alignItems: 'flex-start', padding: '12px 16px', cursor: 'pointer' }}>
+                <div className="menu-icon" style={{ marginTop: '2px' }}>
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 12h10M3 9v3M6 5v7M9 2v10M12 7v5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  <span style={{ fontSize: '14px', fontWeight: 500, color: 'inherit', lineHeight: '1.2' }}>Cost Analytics</span>
+                  <span style={{ fontSize: '12px', color: '#8E8E93', marginTop: '4px' }}>Budget breakdown & trends</span>
+                </div>
+              </div>
+              <div className="menu-item" style={{ alignItems: 'flex-start', padding: '12px 16px', cursor: 'pointer' }}>
+                <div className="menu-icon" style={{ marginTop: '2px' }}>
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="3" stroke="currentColor" strokeWidth="1.3"/><path d="M7 2v2M7 10v2M2 7h2M10 7h2M3.5 3.5l1.4 1.4M9.1 9.1l1.4 1.4M3.5 10.5l1.4-1.4M9.1 4.9l1.4-1.4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  <span style={{ fontSize: '14px', fontWeight: 500, color: 'inherit', lineHeight: '1.2' }}>Settings</span>
+                  <span style={{ fontSize: '12px', color: '#8E8E93', marginTop: '4px' }}>Global system configuration</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  function SettingsBottomSheet({ isOpen, onClose, mapStyle, setMapStyle }) {
+    const [render, setRender] = useState(isOpen);
+    const [visible, setVisible] = useState(false);
+
+    useEffect(() => {
+      if (isOpen) {
+        setRender(true);
+        setTimeout(() => setVisible(true), 10);
+      } else {
+        setVisible(false);
+        setTimeout(() => setRender(false), 400);
+      }
+    }, [isOpen]);
+
+    if (!render) return null;
+
+    return (
+      <div className={`modal-overlay ${!visible ? 'closing' : ''}`} onClick={onClose}>
+        <div className="modal-sheet" onClick={e => e.stopPropagation()}>
+          <div className="modal-handle"></div>
+          <div className="modal-header">
+            <h2 className="modal-title" style={{ fontSize: '17px', fontWeight: 600, letterSpacing: '-0.02em' }}>Settings</h2>
+            <button className="modal-close" onClick={onClose}><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg></button>
+          </div>
+          <div className="modal-body" style={{ paddingBottom: '32px' }}>
+            <div className="form-group">
+              <label className="form-label">Map Style</label>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button onClick={() => setMapStyle('light')} className={`map-style-btn ${mapStyle === 'light' ? 'active' : ''}`}>Light</button>
+                <button onClick={() => setMapStyle('dark')} className={`map-style-btn ${mapStyle === 'dark' ? 'active' : ''}`}>Dark</button>
+                <button onClick={() => setMapStyle('satellite')} className={`map-style-btn ${mapStyle === 'satellite' ? 'active' : ''}`}>Satellite</button>
+              </div>
+            </div>
+            <div className="form-group" style={{ marginTop: '24px' }}>
+              <label className="form-label">Cluster Markers</label>
+              <div className="cluster-toggle-bg">
+                <span className="cluster-text">Enable clustering for dense areas</span>
+                <div style={{ width: '44px', height: '24px', background: '#FFC106', borderRadius: '12px', position: 'relative', cursor: 'pointer' }}>
+                  <div style={{ width: '20px', height: '20px', background: '#FFF', borderRadius: '50%', position: 'absolute', top: '2px', right: '2px', boxShadow: '0 2px 4px rgba(0,0,0,0.2)' }}></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  function FleetBottomSheet({ isOpen, onClose, onDispatch, selectedTruck, setSelectedTruck }) {
+    const [render, setRender] = useState(isOpen);
+    const [visible, setVisible] = useState(false);
+    const [isEditingRoute, setIsEditingRoute] = useState(false);
+
+    useEffect(() => {
+      if (isOpen) {
+        setRender(true);
+        setTimeout(() => setVisible(true), 10);
+      } else {
+        setVisible(false);
+        setTimeout(() => setRender(false), 400);
+      }
+    }, [isOpen]);
+
+    if (!render) return null;
+
+    return (
+      <div className={`modal-overlay ${!visible ? 'closing' : ''}`} onClick={onClose}>
+        <div className="modal-sheet" onClick={e => e.stopPropagation()}>
+          <div className="modal-handle"></div>
+          <div className="modal-header">
+            <h2 className="modal-title" style={{ fontSize: '17px', fontWeight: 600, letterSpacing: '-0.02em' }}>Dealer Daily Logistics</h2>
+            <button className="modal-close" onClick={onClose}><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg></button>
+          </div>
+          <div className="modal-body" style={{ paddingBottom: '32px' }}>
+            <div style={{ display: 'flex', gap: '16px', marginBottom: '24px' }}>
+              <div style={{ flex: 1, background: 'linear-gradient(145deg, #FFF 0%, #F9F9F8 100%)', border: '1px solid rgba(0,0,0,0.06)', borderRadius: '16px', padding: '16px', boxShadow: '0 4px 12px rgba(0,0,0,0.02), inset 0 2px 0 rgba(255,255,255,1)' }} className="dark-mode-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                  <div style={{ fontSize: '11px', color: '#8E8E93', textTransform: 'uppercase', fontWeight: 600, letterSpacing: '0.5px' }}>Available Trucks</div>
+                  <div style={{ background: 'rgba(255,193,6,0.15)', color: '#D99A00', padding: '4px', borderRadius: '8px' }}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                  </div>
+                </div>
+                <div style={{ fontSize: '28px', fontWeight: 700, color: 'var(--accent)', lineHeight: '1', display: 'flex', alignItems: 'baseline', gap: '4px' }}>
+                  3 <span style={{ fontSize: '13px', fontWeight: 500, color: '#8E8E93' }}>/ 5 total</span>
+                </div>
+              </div>
+              <div style={{ flex: 1, background: 'linear-gradient(145deg, #FFF 0%, #F9F9F8 100%)', border: '1px solid rgba(0,0,0,0.06)', borderRadius: '16px', padding: '16px', boxShadow: '0 4px 12px rgba(0,0,0,0.02), inset 0 2px 0 rgba(255,255,255,1)' }} className="dark-mode-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                  <div style={{ fontSize: '11px', color: '#8E8E93', textTransform: 'uppercase', fontWeight: 600, letterSpacing: '0.5px' }}>Tools to Pickup</div>
+                  <div style={{ background: 'rgba(0,0,0,0.04)', color: '#111', padding: '4px', borderRadius: '8px' }}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+                  </div>
+                </div>
+                <div style={{ fontSize: '28px', fontWeight: 700, color: '#111', lineHeight: '1', display: 'flex', alignItems: 'baseline', gap: '4px' }}>
+                  1,240 <span style={{ fontSize: '13px', fontWeight: 500, color: '#22C55E' }}>↑ 12%</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Dealer / Contractor</label>
+              <select className="form-input" style={{ appearance: 'none', backgroundImage: 'url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2214%22%20height%3D%2214%22%20viewBox%3D%220%200%2014%2014%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M3.5%205L7%208.5L10.5%205%22%20stroke%3D%22%238E8E93%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E")', backgroundRepeat: 'no-repeat', backgroundPosition: 'calc(100% - 16px) center', paddingRight: '40px' }}>
+                <option>Home Depot Pro (East Coast)</option>
+                <option>Lowe's National Route</option>
+                <option>Independent Contractors (Local)</option>
+              </select>
+            </div>
+            
+            <div style={{ display: 'flex', gap: '8px', marginBottom: '24px', background: '#F2F2F7', padding: '6px', borderRadius: '14px', border: '1px solid rgba(0,0,0,0.04)' }} className="dark-mode-card">
+              {[1, 2, 3].map(t => (
+                <button
+                  key={t}
+                  onClick={() => setSelectedTruck(t)}
+                  style={{
+                    flex: 1, padding: '10px', borderRadius: '10px', border: 'none',
+                    background: selectedTruck === t ? '#FFF' : 'transparent',
+                    boxShadow: selectedTruck === t ? '0 2px 10px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04)' : 'none',
+                    fontWeight: selectedTruck === t ? 600 : 500,
+                    color: selectedTruck === t ? '#111' : '#8E8E93',
+                    cursor: 'pointer', transition: 'all 0.25s cubic-bezier(0.32, 0.72, 0, 1)', fontFamily: 'inherit', fontSize: '13px',
+                    display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '6px'
+                  }}
+                >
+                  {selectedTruck === t && <div style={{width: '6px', height: '6px', borderRadius: '50%', background: 'var(--accent)'}}></div>}
+                  Truck 0{t}
+                </button>
+              ))}
+            </div>
+
+            <div className="form-group" style={{ marginTop: '24px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <label className="form-label" style={{ margin: 0 }}>Route Summary (Today)</label>
+                <button onClick={() => setIsEditingRoute(!isEditingRoute)} style={{ background: 'transparent', border: 'none', color: 'var(--accent)', fontWeight: 600, fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                  {isEditingRoute ? 'Cancel' : 'Edit'}
+                </button>
+              </div>
+              
+              {isEditingRoute ? (
+                <div style={{ marginTop: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  {['Stop 1', 'Stop 2', 'Stop 3'].map((label, idx) => (
+                    <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                      <div style={{ cursor: 'grab', color: '#C7C7CC' }}>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+                      </div>
+                      <div style={{ flex: 1 }}>
+                        <select className="form-input" style={{ appearance: 'none', backgroundImage: 'url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2214%22%20height%3D%2214%22%20viewBox%3D%220%200%2014%2014%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M3.5%205L7%208.5L10.5%205%22%20stroke%3D%22%238E8E93%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E")', backgroundRepeat: 'no-repeat', backgroundPosition: 'calc(100% - 12px) center', padding: '10px 32px 10px 12px', fontSize: '13px', borderRadius: '10px' }}>
+                          <option>{idx === 0 ? (selectedTruck === 1 ? 'New Britain Tools' : selectedTruck === 2 ? 'San Francisco Hub' : 'London Office') : idx === 1 ? (selectedTruck === 1 ? 'Towson Global HQ' : selectedTruck === 2 ? 'Austin Storage' : 'Paris Design Center') : (selectedTruck === 1 ? 'Charlotte Factory' : selectedTruck === 2 ? 'Monterrey Plant' : 'Berlin Regional')}</option>
+                          {LOCATIONS.map(l => <option key={l.id}>{l.name}</option>)}
+                        </select>
+                      </div>
+                      <button style={{ background: 'transparent', border: 'none', color: '#FF3B30', cursor: 'pointer', padding: '4px' }}>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                      </button>
+                    </div>
+                  ))}
+                  <button style={{ marginTop: '8px', background: 'transparent', border: '1px dashed #D1D1D6', color: '#8E8E93', borderRadius: '10px', padding: '10px', fontSize: '13px', fontWeight: 500, cursor: 'pointer', transition: 'all 0.2s', width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '6px' }}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    Add Stop
+                  </button>
+                </div>
+              ) : (
+                <>
+              {selectedTruck === 1 && (
+                <div style={{ position: 'relative', paddingLeft: '28px', marginTop: '16px' }}>
+                  <div style={{ position: 'absolute', left: '5px', top: '16px', bottom: '16px', width: '2px', background: 'linear-gradient(to bottom, #3B82F6 0%, #FFC106 50%, #22C55E 100%)', opacity: 0.5 }}></div>
+                  
+                  <div style={{ position: 'relative', marginBottom: '20px' }}>
+                    <div style={{ position: 'absolute', left: '-28px', top: '3px', width: '12px', height: '12px', borderRadius: '50%', background: '#FFF', border: '3px solid #3B82F6', boxShadow: '0 0 0 3px rgba(59, 130, 246, 0.15)' }}></div>
+                    <div style={{ fontWeight: 600, fontSize: '14.5px', color: '#111' }}>New Britain Tools</div>
+                    <div style={{ fontSize: '12.5px', color: '#8E8E93', marginTop: '2px' }}>Load 500 Power Tools • <span style={{color: '#111', fontWeight: 500}}>08:00 AM</span></div>
+                  </div>
+
+                  <div style={{ position: 'relative', marginBottom: '20px' }}>
+                    <div style={{ position: 'absolute', left: '-28px', top: '3px', width: '12px', height: '12px', borderRadius: '50%', background: '#FFF', border: '3px solid var(--accent)', boxShadow: '0 0 0 3px rgba(255, 193, 6, 0.2)' }}></div>
+                    <div style={{ fontWeight: 600, fontSize: '14.5px', color: '#111' }}>Towson Global HQ</div>
+                    <div style={{ fontSize: '12.5px', color: '#8E8E93', marginTop: '2px' }}>Pickup 400 Hand Tools • <span style={{color: '#111', fontWeight: 500}}>11:30 AM</span></div>
+                  </div>
+                  
+                  <div style={{ position: 'relative' }}>
+                    <div style={{ position: 'absolute', left: '-28px', top: '3px', width: '12px', height: '12px', borderRadius: '50%', background: '#FFF', border: '3px solid #22C55E', boxShadow: '0 0 0 3px rgba(34, 197, 94, 0.15)' }}></div>
+                    <div style={{ fontWeight: 600, fontSize: '14.5px', color: '#111' }}>Charlotte Factory</div>
+                    <div style={{ fontSize: '12.5px', color: '#8E8E93', marginTop: '2px' }}>Dropoff & Restock • <span style={{color: '#111', fontWeight: 500}}>04:00 PM</span></div>
+                  </div>
+                </div>
+              )}
+
+              {selectedTruck === 2 && (
+                <div style={{ position: 'relative', paddingLeft: '28px', marginTop: '16px' }}>
+                  <div style={{ position: 'absolute', left: '5px', top: '16px', bottom: '16px', width: '2px', background: 'linear-gradient(to bottom, #3B82F6 0%, #FFC106 50%, #22C55E 100%)', opacity: 0.5 }}></div>
+                  
+                  <div style={{ position: 'relative', marginBottom: '20px' }}>
+                    <div style={{ position: 'absolute', left: '-28px', top: '3px', width: '12px', height: '12px', borderRadius: '50%', background: '#FFF', border: '3px solid #3B82F6', boxShadow: '0 0 0 3px rgba(59, 130, 246, 0.15)' }}></div>
+                    <div style={{ fontWeight: 600, fontSize: '14.5px', color: '#111' }}>San Francisco Hub</div>
+                    <div style={{ fontSize: '12.5px', color: '#8E8E93', marginTop: '2px' }}>Load 800 Accessories • <span style={{color: '#111', fontWeight: 500}}>06:00 AM</span></div>
+                  </div>
+
+                  <div style={{ position: 'relative', marginBottom: '20px' }}>
+                    <div style={{ position: 'absolute', left: '-28px', top: '3px', width: '12px', height: '12px', borderRadius: '50%', background: '#FFF', border: '3px solid var(--accent)', boxShadow: '0 0 0 3px rgba(255, 193, 6, 0.2)' }}></div>
+                    <div style={{ fontWeight: 600, fontSize: '14.5px', color: '#111' }}>Austin Storage</div>
+                    <div style={{ fontSize: '12.5px', color: '#8E8E93', marginTop: '2px' }}>Pickup 200 Hand Tools • <span style={{color: '#111', fontWeight: 500}}>02:30 PM</span></div>
+                  </div>
+                  
+                  <div style={{ position: 'relative' }}>
+                    <div style={{ position: 'absolute', left: '-28px', top: '3px', width: '12px', height: '12px', borderRadius: '50%', background: '#FFF', border: '3px solid #22C55E', boxShadow: '0 0 0 3px rgba(34, 197, 94, 0.15)' }}></div>
+                    <div style={{ fontWeight: 600, fontSize: '14.5px', color: '#111' }}>Monterrey Plant</div>
+                    <div style={{ fontSize: '12.5px', color: '#8E8E93', marginTop: '2px' }}>Dropoff & Dist. • <span style={{color: '#111', fontWeight: 500}}>09:00 PM</span></div>
+                  </div>
+                </div>
+              )}
+
+              {selectedTruck === 3 && (
+                <div style={{ position: 'relative', paddingLeft: '28px', marginTop: '16px' }}>
+                  <div style={{ position: 'absolute', left: '5px', top: '16px', bottom: '16px', width: '2px', background: 'linear-gradient(to bottom, #3B82F6 0%, #FFC106 50%, #22C55E 100%)', opacity: 0.5 }}></div>
+                  
+                  <div style={{ position: 'relative', marginBottom: '20px' }}>
+                    <div style={{ position: 'absolute', left: '-28px', top: '3px', width: '12px', height: '12px', borderRadius: '50%', background: '#FFF', border: '3px solid #3B82F6', boxShadow: '0 0 0 3px rgba(59, 130, 246, 0.15)' }}></div>
+                    <div style={{ fontWeight: 600, fontSize: '14.5px', color: '#111' }}>London Office</div>
+                    <div style={{ fontSize: '12.5px', color: '#8E8E93', marginTop: '2px' }}>Load 1,200 Hand Tools • <span style={{color: '#111', fontWeight: 500}}>05:00 AM</span></div>
+                  </div>
+
+                  <div style={{ position: 'relative', marginBottom: '20px' }}>
+                    <div style={{ position: 'absolute', left: '-28px', top: '3px', width: '12px', height: '12px', borderRadius: '50%', background: '#FFF', border: '3px solid var(--accent)', boxShadow: '0 0 0 3px rgba(255, 193, 6, 0.2)' }}></div>
+                    <div style={{ fontWeight: 600, fontSize: '14.5px', color: '#111' }}>Paris Design Center</div>
+                    <div style={{ fontSize: '12.5px', color: '#8E8E93', marginTop: '2px' }}>Partial Dropoff • <span style={{color: '#111', fontWeight: 500}}>10:00 AM</span></div>
+                  </div>
+                  
+                  <div style={{ position: 'relative' }}>
+                    <div style={{ position: 'absolute', left: '-28px', top: '3px', width: '12px', height: '12px', borderRadius: '50%', background: '#FFF', border: '3px solid #22C55E', boxShadow: '0 0 0 3px rgba(34, 197, 94, 0.15)' }}></div>
+                    <div style={{ fontWeight: 600, fontSize: '14.5px', color: '#111' }}>Berlin Regional</div>
+                    <div style={{ fontSize: '12.5px', color: '#8E8E93', marginTop: '2px' }}>Final Dropoff • <span style={{color: '#111', fontWeight: 500}}>06:00 PM</span></div>
+                  </div>
+                </div>
+              )}
+                </>
+              )}
+            </div>
+            
+            <div className="modal-actions" style={{ marginTop: '28px' }}>
+              {isEditingRoute ? (
+                <button className="btn-submit" onClick={() => setIsEditingRoute(false)} style={{ width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px', background: '#111', color: '#FFF' }}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+                  Save Route Changes
+                </button>
+              ) : (
+                <button className="btn-submit" onClick={onDispatch} style={{ width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px', background: 'linear-gradient(180deg, #FFD046 0%, #FFB600 100%)', boxShadow: '0 4px 14px rgba(255, 193, 6, 0.3), inset 0 1px 0 rgba(255,255,255,0.4)', border: '1px solid #E5A400', borderRadius: '14px', padding: '16px', fontSize: '15px', color: '#000', transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)' }} onMouseOver={e => e.currentTarget.style.transform = 'translateY(-1px)'} onMouseOut={e => e.currentTarget.style.transform = 'translateY(0)'}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+                  Confirm Truck 0{selectedTruck}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  function App() {
+    const [selected, setSelected] = useState(LOCATIONS[0]);
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+    const [isFleetOpen, setIsFleetOpen] = useState(false);
+    const [isAssetTrackingOpen, setIsAssetTrackingOpen] = useState(false);
+    const [isRouteActive, setIsRouteActive] = useState(false);
+    const [selectedTruck, setSelectedTruck] = useState(1);
+    const [selectedAsset, setSelectedAsset] = useState(1);
+    const [mapStyle, setMapStyle] = useState('light');
+    const [filter, setFilter] = useState('All');
+    
+    const mapRef = useRef(null);
+    const instance = useRef(null);
+    const tileLayerRef = useRef(null);
+    const markersLayerRef = useRef(null);
+    const routeLayerRef = useRef(null);
+
+    const getTileUrl = (style) => {
+      if (style === 'dark') return 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
+      if (style === 'satellite') return 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+      return 'https://{s}.basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}{r}.png';
+    };
+
+    useEffect(() => {
+      if (!mapRef.current) return;
+      instance.current = L.map(mapRef.current, { zoomControl: false, attributionControl: false }).setView(selected.coords, 5);
+      
+      tileLayerRef.current = L.tileLayer(getTileUrl(mapStyle)).addTo(instance.current);
+      markersLayerRef.current = L.featureGroup().addTo(instance.current);
+      
+      return () => instance.current.remove();
+    }, []);
+
+    useEffect(() => {
+      if (!markersLayerRef.current) return;
+      markersLayerRef.current.clearLayers();
+      
+      let filtered = LOCATIONS.filter(l => filter === 'All' || l.status === filter);
+      if (isFleetOpen || isRouteActive) {
+        let activeIds = [];
+        if (selectedTruck === 1) activeIds = [6, 5, 7];
+        if (selectedTruck === 2) activeIds = [1, 3, 8];
+        if (selectedTruck === 3) activeIds = [4, 10, 2];
+        filtered = filtered.filter(l => activeIds.includes(l.id));
+      }
+      
+      filtered.forEach(loc => {
+        const color = STATUS_COLORS[loc.status];
+        const icon = L.divIcon({ 
+          className: 'custom-marker', 
+          html: `<div class="marker-inner" style="background-color: ${color}"></div>`, 
+          iconSize: [24, 24] 
+        });
+        L.marker(loc.coords, { icon }).addTo(markersLayerRef.current).on('click', () => setSelected(loc));
+      });
+    }, [filter, isFleetOpen, isRouteActive, selectedTruck]);
+
+    useEffect(() => {
+      if (tileLayerRef.current) {
+        tileLayerRef.current.setUrl(getTileUrl(mapStyle));
+      }
+    }, [mapStyle]);
+
+    useEffect(() => {
+      if (instance.current && !isFleetOpen && !isRouteActive) instance.current.flyTo(selected.coords, 14, { duration: 1.2 });
+    }, [selected, isFleetOpen, isRouteActive]);
+
+    useEffect(() => {
+      if (!instance.current) return;
+      if (isFleetOpen || isRouteActive) {
+        if (!routeLayerRef.current) {
+          routeLayerRef.current = L.featureGroup().addTo(instance.current);
+        } else {
+          routeLayerRef.current.clearLayers();
+        }
+        let routeCoords = [];
+        let routeColor = '#FFC106';
+
+        if (selectedTruck === 1) {
+          routeCoords = [
+            [41.6612, -72.7795], [41.3083, -72.9279], [41.1884, -73.1965], [40.7128, -74.0060], [40.2171, -74.7429], [39.9526, -75.1652], [39.7391, -75.5398], [39.6500, -75.7700], [39.4015, -76.6019],
+            [39.2904, -76.6122], [38.9072, -77.0369], [38.3032, -77.4605], [37.5407, -77.4360], [36.8529, -77.9339], [36.0014, -78.9012], [36.0726, -79.7920], [35.7915, -80.2526], [35.2271, -80.8431]
+          ];
+          routeColor = '#FFC106';
+        } else if (selectedTruck === 2) {
+          routeCoords = [
+            [37.7749, -122.4194], [36.7783, -119.4179], [34.0522, -118.2437], [33.4484, -112.0740], [31.7619, -106.4850], [30.2672, -97.7431], [27.5064, -99.5075], [25.6866, -100.3161]
+          ];
+          routeColor = '#3B82F6';
+        } else if (selectedTruck === 3) {
+          routeCoords = [
+            [51.5074, -0.1278], [51.1295, 1.3140], [50.9513, 1.8587], [48.8566, 2.3522], [50.8503, 4.3517], [50.9375, 6.9603], [52.3759, 9.7320], [52.5200, 13.4050]
+          ];
+          routeColor = '#A855F7';
+        }
+
+        L.polyline(routeCoords, {
+          color: routeColor,
+          weight: 4,
+          opacity: 0.9,
+          dashArray: isRouteActive ? null : '8, 8', // solid if dispatched
+          lineCap: 'round',
+          lineJoin: 'round'
+        }).addTo(routeLayerRef.current);
+        
+        instance.current.fitBounds(routeLayerRef.current.getBounds(), { padding: [80, 80], maxZoom: 5 });
+      } else {
+        if (routeLayerRef.current) {
+          instance.current.removeLayer(routeLayerRef.current);
+          routeLayerRef.current = null;
+        }
+      }
+    }, [isFleetOpen, isRouteActive, selectedTruck]);
+
+    let displayedLocations = LOCATIONS.filter(l => filter === 'All' || l.status === filter);
+    if (isFleetOpen || isRouteActive) {
+      let activeIds = [];
+      if (selectedTruck === 1) activeIds = [6, 5, 7];
+      if (selectedTruck === 2) activeIds = [1, 3, 8];
+      if (selectedTruck === 3) activeIds = [4, 10, 2];
+      displayedLocations = displayedLocations.filter(l => activeIds.includes(l.id)).sort((a, b) => activeIds.indexOf(a.id) - activeIds.indexOf(b.id));
+    }
+
+    return (
+      <div className={mapStyle !== 'light' ? 'dark-mode' : ''} style={{ height: '100%', width: '100%' }}>
+        <div id="map-bg" ref={mapRef}></div>
+        <div className="floating-ui">
+          <div className="top-bar">
+            <div className="glass-panel search-panel">
+              {isFleetOpen ? (
+                <>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexShrink: 0 }}>
+                    <h2 style={{ fontSize: '22px', fontWeight: 600 }}>Active Fleet</h2>
+                    <button style={{ background: 'transparent', border: '1px dashed var(--border, #C7C7CC)', borderRadius: '8px', padding: '4px 8px', fontSize: '12px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', color: 'var(--text)' }}>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg> Add
+                    </button>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', overflowY: 'auto', flex: 1, paddingRight: '4px', marginRight: '-4px' }}>
+                    {[1, 2, 3, 4].map(t => (
+                      <div key={t} className={`list-item ${selectedTruck === t ? 'active' : ''}`} onClick={() => setSelectedTruck(t)}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                          <div style={{ width: '10px', height: '10px', borderRadius: '50%', backgroundColor: t === 1 ? '#FFC106' : t === 2 ? '#3B82F6' : t === 3 ? '#A855F7' : '#22C55E', flexShrink: 0 }}></div>
+                          <div style={{ flex: 1 }}>
+                            <div style={{ fontWeight: 600, fontSize: '15px', color: 'var(--text)' }}>Truck 0{t}</div>
+                            <div className="text-muted" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                              {t === 1 ? '3 stops • 1,240 tools' : t === 2 ? '3 stops • 800 tools' : t === 3 ? '3 stops • 1,200 tools' : 'Unassigned • Available'}
+                            </div>
+                          </div>
+                          {selectedTruck === t && (
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text)" strokeWidth="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              ) : isAssetTrackingOpen ? (
+                <>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexShrink: 0 }}>
+                    <h2 style={{ fontSize: '22px', fontWeight: 600 }}>Smart Assets</h2>
+                    <span className="text-muted" style={{ fontSize: '13px', fontWeight: 500 }}>82 units</span>
+                  </div>
+                  <div style={{ display: 'flex', gap: '4px', marginBottom: '16px', background: 'var(--input-bg, rgba(0,0,0,0.05))', padding: '4px', borderRadius: '12px' }}>
+                    {['All', 'Critical', 'Maintenance', 'Inactive'].map(f => (
+                      <button 
+                        key={f} 
+                        style={{ 
+                          flex: 1, padding: '6px 4px', borderRadius: '8px', border: 'none', 
+                          background: f === 'All' ? 'var(--item-active, white)' : 'transparent', 
+                          color: f === 'All' ? 'var(--text)' : 'var(--text-muted)',
+                          boxShadow: f === 'All' ? '0 2px 8px rgba(0,0,0,0.05)' : 'none',
+                          fontWeight: 500, cursor: 'pointer', fontSize: '12px', transition: 'all 0.2s', fontFamily: 'inherit'
+                        }}
+                      >
+                        {f}
+                      </button>
+                    ))}
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', overflowY: 'auto', flex: 1, paddingRight: '4px', marginRight: '-4px' }}>
+                    {[
+                      { id: 1, name: 'PowerForce 18V Drill', sn: 'SN-9201', health: '98%', status: '#22C55E' },
+                      { id: 2, name: 'Precision Leveler X1', sn: 'SN-4412', health: '12%', status: '#EF4444' },
+                      { id: 3, name: 'Industrial Loader', sn: 'SN-1109', health: '82%', status: '#F59E0B' },
+                      { id: 4, name: 'Heavy Saw Pro 2', sn: 'SN-3390', health: '100%', status: '#22C55E' },
+                    ].map(a => (
+                      <div key={a.id} className={`list-item ${selectedAsset === a.id ? 'active' : ''}`} onClick={() => setSelectedAsset(a.id)}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                          <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: a.status, flexShrink: 0 }}></div>
+                          <div style={{ flex: 1 }}>
+                            <div style={{ fontWeight: 600, fontSize: '15px', color: 'var(--text)' }}>{a.name}</div>
+                            <div className="text-muted" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{a.sn} • Health: {a.health}</div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexShrink: 0 }}>
+                    <h2 style={{ fontSize: '22px', fontWeight: 600 }}>{filter === 'Routes' ? 'Active Routes' : 'Locations'}</h2>
+                    <span className="text-muted" style={{ fontSize: '13px', fontWeight: 500 }}>
+                      {filter === 'Routes' ? '3 routes' : `${displayedLocations.length} found`}
+                    </span>
+                  </div>
+                  
+                  <div style={{ flexShrink: 0 }}>
+                    <div style={{ display: 'flex', gap: '4px', marginBottom: '16px', background: 'var(--input-bg, rgba(0,0,0,0.05))', padding: '4px', borderRadius: '12px' }}>
+                      {['All', 'Active', 'Remote', 'Inactive', 'Routes'].map(f => (
+                        <button 
+                          key={f} 
+                          onClick={() => setFilter(f)}
+                          style={{ 
+                            flex: 1, padding: '6px 4px', borderRadius: '8px', border: 'none', 
+                            background: filter === f ? 'var(--item-active, white)' : 'transparent', 
+                            color: filter === f ? 'var(--text)' : 'var(--text-muted)',
+                            boxShadow: filter === f ? '0 2px 8px rgba(0,0,0,0.05)' : 'none',
+                            fontWeight: 500, cursor: 'pointer', fontSize: '12px', transition: 'all 0.2s', fontFamily: 'inherit'
+                          }}
+                        >
+                          {f}
+                        </button>
+                      ))}
+                    </div>
+                    
+                    <input type="text" className="search-input" placeholder="Search everywhere..." style={{ marginBottom: '12px' }} />
+                  </div>
+                  
+                  <div style={{ overflowY: 'auto', flex: 1, paddingRight: '4px', marginRight: '-4px' }}>
+                    {filter === 'Routes' && !isFleetOpen && !isRouteActive ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        <div className="list-item" onClick={() => { setSelectedTruck(1); setIsFleetOpen(true); setFilter('All'); }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                            <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#FFC106', flexShrink: 0 }}></div>
+                            <div>
+                              <div style={{ fontWeight: 500, fontSize: '15px' }}>Truck 01: East Coast</div>
+                              <div className="text-muted" style={{ fontSize: '13px', color: 'var(--text-muted)' }}>New Britain • Towson • Charlotte</div>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="list-item" onClick={() => { setSelectedTruck(2); setIsFleetOpen(true); setFilter('All'); }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                            <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#3B82F6', flexShrink: 0 }}></div>
+                            <div>
+                              <div style={{ fontWeight: 500, fontSize: '15px' }}>Truck 02: West & LatAm</div>
+                              <div className="text-muted" style={{ fontSize: '13px', color: 'var(--text-muted)' }}>San Francisco • Austin • Monterrey</div>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="list-item" onClick={() => { setSelectedTruck(3); setIsFleetOpen(true); setFilter('All'); }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                            <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#A855F7', flexShrink: 0 }}></div>
+                            <div>
+                              <div style={{ fontWeight: 500, fontSize: '15px' }}>Truck 03: EMEA</div>
+                              <div className="text-muted" style={{ fontSize: '13px', color: 'var(--text-muted)' }}>London • Paris • Berlin</div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      displayedLocations.map(loc => (
+                        <div key={loc.id} className={`list-item ${selected.id === loc.id ? 'active' : ''}`} onClick={() => setSelected(loc)}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                            <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: STATUS_COLORS[loc.status], flexShrink: 0 }}></div>
+                            <div>
+                              <div style={{ fontWeight: 500, fontSize: '15px' }}>{loc.name}</div>
+                              <div className="text-muted" style={{ fontSize: '13px', color: 'var(--text-muted)' }}>{loc.region} • {loc.address}</div>
+                            </div>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+            
+            {isFleetOpen ? (
+              <div className="glass-panel selected-panel" style={{ width: '100%', maxWidth: '320px', padding: '24px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                  <div>
+                    <div className="text-muted" style={{ fontSize: '12px', textTransform: 'uppercase', fontWeight: 600, letterSpacing: '0.5px' }}>Route Builder</div>
+                    <h3 style={{ fontSize: '20px', fontWeight: 600, margin: '2px 0 0' }}>Truck 0{selectedTruck}</h3>
+                  </div>
+                  <button style={{ background: 'linear-gradient(180deg, #FFD046 0%, #FFB600 100%)', color: '#000', border: '1px solid #E5A400', padding: '8px 16px', borderRadius: '10px', fontSize: '13px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', boxShadow: '0 4px 12px rgba(255, 193, 6, 0.3), inset 0 1px 0 rgba(255,255,255,0.4)', transition: 'all 0.2s' }} onClick={() => setIsFleetOpen(false)}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path><polyline points="9 11 12 14 22 4"></polyline></svg>
+                    Sync
+                  </button>
+                </div>
+                
+                <div style={{ background: 'rgba(0,0,0,0.02)', border: '1px dashed rgba(0,0,0,0.15)', borderRadius: '12px', padding: '24px 16px', textAlign: 'center', marginBottom: '16px' }}>
+                  <div style={{ color: '#8E8E93', fontSize: '13px', fontWeight: 500, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+                    <div style={{ background: '#FFF', padding: '8px', borderRadius: '50%', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    </div>
+                    Drag locations here to build route
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '400px', overflowY: 'auto', paddingRight: '4px', marginRight: '-4px' }}>
+                  {selectedTruck === 4 ? (
+                    <div style={{ padding: '24px', textAlign: 'center', color: '#8E8E93', fontSize: '13px' }}>No stops assigned to Truck 04 yet.</div>
+                  ) : [
+                    { id: 1, name: selectedTruck === 1 ? 'New Britain Tools' : selectedTruck === 2 ? 'San Francisco Hub' : 'London Office', time: '08:00 AM' },
+                    { id: 2, name: selectedTruck === 1 ? 'Towson Global HQ' : selectedTruck === 2 ? 'Austin Storage' : 'Paris Design Center', time: '11:30 AM' },
+                    { id: 3, name: selectedTruck === 1 ? 'Charlotte Factory' : selectedTruck === 2 ? 'Monterrey Plant' : 'Berlin Regional', time: '04:00 PM' }
+                  ].map((stop, i) => (
+                    <div key={stop.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', background: '#FFF', padding: '14px', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.04)', border: '1px solid rgba(0,0,0,0.04)' }}>
+                      <div style={{ cursor: 'grab', color: '#C7C7CC' }}>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="9" cy="12" r="1"></circle><circle cx="9" cy="5" r="1"></circle><circle cx="9" cy="19" r="1"></circle><circle cx="15" cy="12" r="1"></circle><circle cx="15" cy="5" r="1"></circle><circle cx="15" cy="19" r="1"></circle></svg>
+                      </div>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontSize: '14.5px', fontWeight: 600, color: '#111' }}>{stop.name}</div>
+                        <div style={{ fontSize: '12px', color: '#8E8E93', marginTop: '2px' }}>ETA: <span style={{color: '#111', fontWeight: 500}}>{stop.time}</span></div>
+                      </div>
+                      <button style={{ background: 'transparent', border: 'none', color: '#FF3B30', cursor: 'pointer', padding: '4px' }}>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12"></path></svg>
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : isAssetTrackingOpen ? (
+              <div className="glass-panel selected-panel" style={{ width: '100%', maxWidth: '320px', padding: '24px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                  <div>
+                    <div className="text-muted" style={{ fontSize: '12px', textTransform: 'uppercase', fontWeight: 600, letterSpacing: '0.5px' }}>Asset Health</div>
+                    <h3 style={{ fontSize: '20px', fontWeight: 600, margin: '2px 0 0' }}>{selectedAsset === 2 ? 'Critical Alert' : 'Normal Operation'}</h3>
+                  </div>
+                  <button style={{ background: 'transparent', border: '1px solid var(--border)', padding: '8px 12px', borderRadius: '10px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }} onClick={() => setIsAssetTrackingOpen(false)}>
+                    Close
+                  </button>
+                </div>
+                
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '20px' }}>
+                  <div style={{ background: 'rgba(0,0,0,0.03)', padding: '16px', borderRadius: '16px' }}>
+                    <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px' }}>Battery</div>
+                    <div style={{ fontSize: '20px', fontWeight: 700, color: selectedAsset === 2 ? '#EF4444' : 'var(--text)' }}>{selectedAsset === 2 ? '4%' : '82%'}</div>
+                  </div>
+                  <div style={{ background: 'rgba(0,0,0,0.03)', padding: '16px', borderRadius: '16px' }}>
+                    <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px' }}>Temp</div>
+                    <div style={{ fontSize: '20px', fontWeight: 700 }}>24°C</div>
+                  </div>
+                </div>
+
+                <div style={{ marginBottom: '20px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', marginBottom: '8px' }}>
+                    <span style={{ fontWeight: 600 }}>Usage Cycle</span>
+                    <span style={{ color: 'var(--text-muted)' }}>420 / 500 hrs</span>
+                  </div>
+                  <div style={{ height: '6px', background: 'rgba(0,0,0,0.05)', borderRadius: '3px', overflow: 'hidden' }}>
+                    <div style={{ height: '100%', width: '84%', background: 'var(--accent)' }}></div>
+                  </div>
+                </div>
+
+                <button style={{ width: '100%', background: 'linear-gradient(180deg, #FFD046 0%, #FFB600 100%)', border: '1px solid #E5A400', color: '#000', borderRadius: '12px', padding: '14px', fontWeight: 600, fontSize: '15px', cursor: 'pointer', boxShadow: '0 4px 14px rgba(255, 193, 6, 0.3), inset 0 1px 0 rgba(255,255,255,0.4)' }}>
+                  Schedule Maintenance
+                </button>
+              </div>
+            ) : selected && (
+              <div className="glass-panel selected-panel">
+                <div className="text-muted" style={{ fontSize: '13px', textTransform: 'uppercase', color: 'var(--text-muted)', fontWeight: 600, letterSpacing: '0.5px' }}>Selected</div>
+                <h3 style={{ fontSize: '20px', fontWeight: 600, margin: '4px 0 16px' }}>{selected.name}</h3>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button className="btn-edit">Edit</button>
+                  <button style={{ flex: 1, padding: '10px', borderRadius: '10px', border: '1px solid #E5A400', background: 'linear-gradient(180deg, #FFD046 0%, #FFB600 100%)', boxShadow: '0 4px 12px rgba(255, 193, 6, 0.3), inset 0 1px 0 rgba(255,255,255,0.4)', color: '#000', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.2s' }}>Archive</button>
+                </div>
+              </div>
+            )}
+          </div>
+          
+          <div className="bottom-bar">
+            <div className="glass-panel action-island">
+              <button className="btn-icon" title="Menu" onClick={() => setIsMenuOpen(true)}>
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 5h12M3 9h12M3 13h12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>
+              </button>
+              <button className="btn-icon primary" title="Add Org" onClick={() => setIsModalOpen(true)}>
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 3v12M3 9h12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
+              </button>
+              <button className="btn-icon" title="Settings" onClick={() => setIsSettingsOpen(true)}>
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="4" stroke="currentColor" strokeWidth="1.5"/><path d="M9 2v1.5M9 14.5V16M2 9h1.5M14.5 9H16M4 4l1 1M13 13l1 1M4 14l1-1M13 5l1-1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
+              </button>
+            </div>
+            
+            <div className="glass-panel legend-panel" style={{ position: 'absolute', bottom: '24px', right: '24px', padding: '16px 20px', borderRadius: '16px', flexDirection: 'column', gap: '12px' }}>
+              {Object.entries(STATUS_COLORS).map(([status, color]) => (
+                <div key={status} style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13px', fontWeight: 500 }}>
+                  <div style={{ width: '10px', height: '10px', borderRadius: '50%', backgroundColor: color }}></div>
+                  {status}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+        <BottomSheet isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
+        <MenuBottomSheet 
+          isOpen={isMenuOpen} 
+          onClose={() => setIsMenuOpen(false)} 
+          onFleetClick={() => { setIsMenuOpen(false); setTimeout(() => { setIsFleetOpen(true); setIsAssetTrackingOpen(false); }, 300); }} 
+          onAssetTrackingClick={() => { setIsMenuOpen(false); setTimeout(() => { setIsAssetTrackingOpen(true); setIsFleetOpen(false); }, 300); }}
+        />
+        <SettingsBottomSheet isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} mapStyle={mapStyle} setMapStyle={setMapStyle} />
+      </div>
+    );
+  }
+
+  ReactDOM.render(<App />, document.getElementById('root'));
+</script>
+</body>
+</html>
