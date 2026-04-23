@@ -236,6 +236,8 @@
       const mapInstance = useRef(null);
       const markersLayer = useRef(L.layerGroup());
       const tileLayerRef = useRef(null);
+      const [ready, setReady] = useState(false);
+      const prevProps = useRef({ center, zoom });
 
       const getTileUrl = (isDark) => isDark
         ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
@@ -250,7 +252,10 @@
           zoomControl: showControls,
           attributionControl: false,
           scrollWheelZoom: showControls,
-          touchZoom: showControls
+          touchZoom: showControls,
+          zoomSnap: 0.5,
+          zoomDelta: 0.5,
+          wheelPxPerZoomLevel: 120
         });
 
         tileLayerRef.current = L.tileLayer(getTileUrl(dark), {
@@ -260,7 +265,17 @@
 
         markersLayer.current.addTo(mapInstance.current);
 
+        const resizeObserver = new ResizeObserver(() => {
+          if (mapInstance.current) {
+            mapInstance.current.invalidateSize({ animate: false });
+          }
+        });
+        
+        resizeObserver.observe(mapRef.current);
+        setReady(true);
+
         return () => {
+          resizeObserver.disconnect();
           if (mapInstance.current) {
             mapInstance.current.remove();
             mapInstance.current = null;
@@ -275,23 +290,20 @@
       }, [dark]);
 
       useEffect(() => {
-        if (mapInstance.current) {
-          mapInstance.current.flyTo(center, zoom, {
-            duration: 1.5,
-            easeLinearity: 0.25
-          });
-        }
-      }, [center, zoom]);
+        if (mapInstance.current && ready) {
+          const centerChanged = JSON.stringify(prevProps.current.center) !== JSON.stringify(center);
+          const zoomChanged = prevProps.current.zoom !== zoom;
 
-      useEffect(() => {
-        // Leaflet needs to recalculate size after modal animations or container resizes
-        const timer = setTimeout(() => {
-          if (mapInstance.current) {
-            mapInstance.current.invalidateSize();
+          if (centerChanged || zoomChanged) {
+            mapInstance.current.flyTo(center, zoom, {
+              duration: 0.8,
+              easeLinearity: 0.35,
+              noMoveStart: true
+            });
+            prevProps.current = { center, zoom };
           }
-        }, 500);
-        return () => clearTimeout(timer);
-      }, []);
+        }
+      }, [center, zoom, ready]);
 
       useEffect(() => {
         if (!mapInstance.current) return;
@@ -302,7 +314,7 @@
           const color = marker.color || accent;
           const icon = L.divIcon({
             className: 'custom-marker',
-            html: `<div style="width: 14px; height: 14px; border-radius: 50% 50% 50% 0; background: ${color}; transform: rotate(-45deg); box-shadow: 0 0 0 4px ${color}30, 0 4px 12px ${color}60;"></div>`,
+            html: `<div style="width: 14px; height: 14px; border-radius: 50% 50% 50% 0; background: ${color}; transform: rotate(-45deg); box-shadow: 0 0 0 4px ${color}30, 0 4px 12px ${color}60; animation: pinPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;"></div>`,
             iconSize: [14, 14],
             iconAnchor: [7, 14]
           });
@@ -311,7 +323,7 @@
               offset: [0, -10]
             })
             .on('click', (e) => {
-              mapInstance.current.flyTo(e.target.getLatLng(), 15);
+              mapInstance.current.flyTo(e.target.getLatLng(), 15, { duration: 0.6 });
             })
             .addTo(markersLayer.current);
         });
@@ -344,13 +356,13 @@
       const bg = dark ? '#0A0A0B' : '#FAFAF9';
       const surface = dark ? '#141415' : '#FFFFFF';
       const surfaceHover = dark ? '#1C1C1E' : '#F4F4F2';
-      const border = dark ? '#222224' : '#E9E9E6';
+      const border = dark ? '#222224' : '#F0F0EE';
       const borderFocus = dark ? '#38383C' : '#BBBBB6';
       const text = dark ? '#F0EFEC' : '#111110';
-      const textMuted = dark ? '#71717A' : '#6B6B6B';
+      const textMuted = dark ? '#71717A' : '#8E8E93';
       const textSub = dark ? '#3F3F46' : '#C2C2BC';
-      const pillBg = dark ? '#18181B' : '#F2F2F0';
-      const pillBgHover = dark ? '#1F1F23' : '#EAEAE7';
+      const pillBg = dark ? '#18181B' : '#F7F7F5';
+      const pillBgHover = dark ? '#1F1F23' : '#F2F2F0';
       const shadowColor = dark ? 'rgba(0,0,0,0.55)' : 'rgba(0,0,0,0.06)';
 
       useEffect(() => {
@@ -478,9 +490,9 @@
             {/* Pills */}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '7px', marginTop: '20px', justifyContent: 'center', width: '100%' }}>
               {RECENT_LOCATIONS.slice(0, tweaks.pillCount).map(loc => (
-                <button key={loc.id} onClick={() => handlePillClick(loc)} style={{ display: 'flex', alignItems: 'center', gap: '6px', background: selectedPill === loc.id ? (dark ? '#272628' : '#E8E5DF') : pillBg, border: `1px solid ${selectedPill === loc.id ? accent + '60' : border}`, borderRadius: '100px', padding: '6px 12px 6px 8px', cursor: 'pointer', fontSize: '13px', color: selectedPill === loc.id ? text : textMuted, fontFamily: 'Geist, sans-serif', fontWeight: 400, letterSpacing: '-0.01em', transition: 'all 0.15s', whiteSpace: 'nowrap', outline: 'none' }}
+                <button key={loc.id} onClick={() => handlePillClick(loc)} style={{ display: 'flex', alignItems: 'center', gap: '6px', background: selectedPill === loc.id ? (dark ? '#272628' : '#F2F1EE') : pillBg, border: `1px solid ${selectedPill === loc.id ? accent + '60' : border}`, borderRadius: '100px', padding: '6px 12px 6px 8px', cursor: 'pointer', fontSize: '13px', color: selectedPill === loc.id ? text : textMuted, fontFamily: 'Geist, sans-serif', fontWeight: 400, letterSpacing: '-0.01em', transition: 'all 0.15s', whiteSpace: 'nowrap', outline: 'none' }}
                   onMouseEnter={e => { if (selectedPill !== loc.id) { e.currentTarget.style.background = pillBgHover; e.currentTarget.style.color = text; } }}
-                  onMouseLeave={e => { e.currentTarget.style.background = selectedPill === loc.id ? (dark ? '#272628' : '#E8E5DF') : pillBg; e.currentTarget.style.color = selectedPill === loc.id ? text : textMuted; }}
+                  onMouseLeave={e => { e.currentTarget.style.background = selectedPill === loc.id ? (dark ? '#272628' : '#F2F1EE') : pillBg; e.currentTarget.style.color = selectedPill === loc.id ? text : textMuted; }}
                 >
                   <span style={{ fontSize: '12px', lineHeight: 1, opacity: 0.8 }}>{loc.icon}</span>
                   <span>{loc.name}</span>
@@ -529,10 +541,9 @@
                       }}
                       style={{ flex: 1, padding: '9px', background: 'none', border: `1px solid ${border}`, borderRadius: '9px', cursor: 'pointer', fontSize: '13px', fontFamily: 'Geist, sans-serif', color: textMuted, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}>
                       <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
-                        <path d="M6 1L6 8M6 8L3.5 5.5M6 8L8.5 5.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-                        <path d="M2 10h8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                        <path d="M1 11L11 1M11 1H5M11 1V7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
                       </svg>
-                      Rotas
+                      Routes
                     </button>
                     <button style={{ flex: 1, padding: '9px', background: 'none', border: `1px solid ${border}`, borderRadius: '9px', cursor: 'pointer', fontSize: '13px', fontFamily: 'Geist, sans-serif', color: textMuted }}>Edit</button>
                     <button onClick={() => setSelectedPill(null)} style={{ padding: '9px 11px', background: 'none', border: `1px solid ${border}`, borderRadius: '9px', cursor: 'pointer', color: textMuted, display: 'flex', alignItems: 'center' }}>
@@ -567,9 +578,9 @@
           {/* Floating actions */}
           <div style={{ position: 'fixed', bottom: '28px', left: '50%', transform: 'translateX(-50%)', display: 'flex', gap: '8px', zIndex: 200, padding: '6px 8px', background: dark ? 'rgba(18,18,20,0.88)' : 'rgba(255,255,255,0.92)', backdropFilter: 'blur(16px)', borderRadius: '100px', border: `1px solid ${border}`, boxShadow: `0 8px 32px ${shadowColor}, 0 1px 0 ${dark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)'} inset` }}>
             {[
-              { label: 'New org', icon: <OrgIcon />, primary: false, action: 'new-org' },
-              { label: 'New location', icon: <PinIcon />, primary: true, action: 'new-location' },
-              { label: 'Open map', icon: <MapIcon />, primary: false, action: 'map' },
+              { label: 'Location', icon: <PinIcon />, primary: false, action: 'new-location' },
+              { label: 'Open map', icon: <MapIcon />, primary: true, action: 'map' },
+              { label: 'Settings', icon: <SettingsIcon />, primary: false, action: 'settings' },
             ].map(btn => (
               <button key={btn.action} onClick={() => setActiveModal(btn.action)} style={{ display: 'flex', alignItems: 'center', gap: '7px', background: btn.primary ? accent : 'transparent', border: btn.primary ? 'none' : `1px solid ${border}`, borderRadius: '100px', padding: btn.primary ? '9px 18px' : '8px 14px', cursor: 'pointer', fontSize: '13px', fontWeight: btn.primary ? 600 : 400, fontFamily: 'Geist, sans-serif', color: btn.primary ? '#000' : textMuted, letterSpacing: '-0.01em', transition: 'all 0.15s', outline: 'none', whiteSpace: 'nowrap' }}
                 onMouseEnter={e => { if (!btn.primary) { e.currentTarget.style.background = surfaceHover; e.currentTarget.style.color = text; } else e.currentTarget.style.opacity = '0.88'; }}
@@ -578,7 +589,7 @@
             ))}
           </div>
 
-          {activeModal && <Modal type={activeModal} onClose={() => setActiveModal(null)} dark={dark} accent={accent} bg={bg} surface={surface} border={border} borderFocus={borderFocus} text={text} textMuted={textMuted} surfaceHover={surfaceHover} shadowColor={shadowColor} selectedDetail={selectedDetail} />}
+          {activeModal && <Modal type={activeModal} onClose={() => setActiveModal(null)} dark={dark} accent={accent} bg={bg} surface={surface} border={border} borderFocus={borderFocus} text={text} textMuted={textMuted} surfaceHover={surfaceHover} shadowColor={shadowColor} selectedDetail={selectedDetail} updateTweak={updateTweak} tweaks={tweaks} />}
           {tweakOpen && <TweakPanel tweaks={tweaks} updateTweak={updateTweak} dark={dark} surface={surface} border={border} text={text} textMuted={textMuted} />}
         </div>
       );
@@ -594,21 +605,24 @@
       return <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="2" y="5" width="10" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.3" /><path d="M5 5V3.5a2 2 0 014 0V5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>;
     }
     function PinIcon() {
-      return <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="6" r="3" stroke="#000" strokeWidth="1.4" /><path d="M7 9v3.5" stroke="#000" strokeWidth="1.4" strokeLinecap="round" /></svg>;
+      return <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="6" r="3" stroke="currentColor" strokeWidth="1.4" /><path d="M7 9v3.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>;
     }
     function MapIcon() {
       return <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M1 3.5l4-1.5 4 1.5 4-1.5V10.5l-4 1.5-4-1.5-4 1.5V3.5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" /><path d="M5 2v10M9 3.5V12" stroke="currentColor" strokeWidth="1.3" /></svg>;
     }
+    function SettingsIcon() {
+      return <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>;
+    }
 
-    function Modal({ type, onClose, dark, accent, bg, surface, border, borderFocus, text, textMuted, surfaceHover, shadowColor, selectedDetail }) {
+    function Modal({ type, onClose, dark, accent, bg, surface, border, borderFocus, text, textMuted, surfaceHover, shadowColor, selectedDetail, updateTweak, tweaks }) {
       const [closing, setClosing] = useState(false);
       const [formData, setFormData] = useState({});
       function close() { setClosing(true); setTimeout(onClose, 200); }
-      const titles = { 'new-org': 'New Organization', 'new-location': 'New Location', 'map': 'Map' };
+      const titles = { 'new-org': 'New Organization', 'new-location': 'New Location', 'map': 'Map', 'settings': 'Settings' };
 
       return (
         <div onClick={close} style={{ position: 'fixed', inset: 0, background: dark ? 'rgba(0,0,0,0.72)' : 'rgba(0,0,0,0.36)', backdropFilter: 'blur(6px)', zIndex: 300, display: 'flex', alignItems: type === 'map' ? 'stretch' : 'flex-end', justifyContent: 'center', animation: closing ? 'fadeOut 0.2s ease forwards' : 'fadeIn 0.2s ease' }}>
-          <div onClick={e => e.stopPropagation()} style={{ width: '100%', maxWidth: type === 'map' ? '100%' : '540px', height: type === 'map' ? '100%' : 'auto', background: surface, borderRadius: type === 'map' ? '0' : '20px 20px 0 0', border: type === 'map' ? 'none' : `1px solid ${border}`, borderBottom: 'none', padding: '0 0 40px', boxShadow: type === 'map' ? 'none' : `0 -16px 48px ${shadowColor}`, animation: closing ? 'slideDown 0.2s ease forwards' : 'slideUp 0.28s cubic-bezier(0.32,0.72,0,1)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+          <div onClick={e => e.stopPropagation()} style={{ width: '100%', maxWidth: type === 'map' ? '100%' : '540px', height: type === 'map' ? '100%' : 'auto', background: surface, borderRadius: type === 'map' ? '0' : '20px 20px 0 0', border: type === 'map' ? 'none' : `1px solid ${border}`, borderBottom: 'none', padding: type === 'map' ? '0' : '0 0 40px', boxShadow: type === 'map' ? 'none' : `0 -16px 48px ${shadowColor}`, animation: closing ? 'slideDown 0.2s ease forwards' : 'slideUp 0.28s cubic-bezier(0.32,0.72,0,1)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
             {type !== 'map' && (
               <div style={{ display: 'flex', justifyContent: 'center', padding: '12px' }}>
                 <div style={{ width: '36px', height: '4px', borderRadius: '2px', background: dark ? '#333' : '#DDD' }} />
@@ -622,7 +636,7 @@
             </div>
             {type === 'map'
               ? <FullMapModal dark={dark} accent={accent} text={text} textMuted={textMuted} border={border} surface={surface} surfaceHover={surfaceHover} close={close} selectedDetail={selectedDetail} />
-              : <div style={{ padding: '0 24px' }}><QuickForm type={type} formData={formData} setFormData={setFormData} dark={dark} accent={accent} surface={surface} border={border} borderFocus={borderFocus} text={text} textMuted={textMuted} surfaceHover={surfaceHover} onClose={close} /></div>
+              : <div style={{ padding: '0 24px' }}><QuickForm type={type} formData={formData} setFormData={setFormData} dark={dark} accent={accent} surface={surface} border={border} borderFocus={borderFocus} text={text} textMuted={textMuted} surfaceHover={surfaceHover} onClose={close} updateTweak={updateTweak} tweaks={tweaks} /></div>
             }
           </div>
           <style>{`
@@ -695,15 +709,41 @@
             </div>
           </div>
 
-          <div style={{ padding: '14px 20px', borderTop: `1px solid ${border}`, display: 'flex', gap: '8px', flexShrink: 0 }}>
-            <button style={{ flex: 1, padding: '11px', background: accent, border: 'none', borderRadius: '11px', cursor: 'pointer', fontSize: '13px', fontWeight: 600, fontFamily: 'Geist, sans-serif', color: '#000' }}>Export view</button>
-            <button style={{ flex: 1, padding: '11px', background: 'none', border: `1px solid ${border}`, borderRadius: '11px', cursor: 'pointer', fontSize: '13px', fontFamily: 'Geist, sans-serif', color: textMuted }}>Share link</button>
-          </div>
+
         </div>
       );
     }
 
-    function QuickForm({ type, formData, setFormData, dark, accent, surface, border, borderFocus, text, textMuted, onClose }) {
+    function QuickForm({ type, formData, setFormData, dark, accent, surface, border, borderFocus, text, textMuted, onClose, updateTweak, tweaks }) {
+      if (type === 'settings') {
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+            <div style={{ padding: '12px', background: dark ? '#1A1A1C' : '#F8F7F4', borderRadius: '12px', border: `1px solid ${border}` }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                <span style={{ fontSize: '13px', fontWeight: 500 }}>System Theme</span>
+                <div style={{ display: 'flex', gap: '4px' }}>
+                  {['dark', 'light'].map(t => (
+                    <button key={t} onClick={() => updateTweak('theme', t)} style={{ padding: '4px 8px', background: tweaks.theme === t ? accent : 'transparent', border: `1px solid ${border}`, borderRadius: '6px', fontSize: '11px', cursor: 'pointer', color: tweaks.theme === t ? '#000' : textMuted }}>{t}</button>
+                  ))}
+                </div>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: '13px', fontWeight: 500 }}>Accent Color</span>
+                <div style={{ display: 'flex', gap: '6px' }}>
+                  {['#FFD20A', '#3B82F6', '#10B981'].map(c => (
+                    <button key={c} onClick={() => updateTweak('accentColor', c)} style={{ width: '18px', height: '18px', background: c, borderRadius: '50%', border: tweaks.accentColor === c ? `2px solid ${text}` : 'none', cursor: 'pointer' }} />
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <button style={{ width: '100%', padding: '12px', background: 'none', border: `1px solid ${border}`, borderRadius: '10px', fontSize: '13px', color: text, textAlign: 'left', cursor: 'pointer' }}>Account Preferences</button>
+              <button style={{ width: '100%', padding: '12px', background: 'none', border: `1px solid ${border}`, borderRadius: '100px', fontSize: '13px', color: '#ef4444', textAlign: 'center', cursor: 'pointer', marginTop: '8px' }}>Sign Out</button>
+            </div>
+          </div>
+        );
+      }
+
       const fields = type === 'new-org'
         ? [{ key: 'name', label: 'Organization name', placeholder: 'Acme Corp' }, { key: 'slug', label: 'Slug', placeholder: 'acme-corp' }, { key: 'region', label: 'Primary region', placeholder: 'US West' }]
         : [{ key: 'name', label: 'Location name', placeholder: 'Warehouse 4B' }, { key: 'address', label: 'Address', placeholder: '123 Main St, City, State' }, { key: 'org', label: 'Organization', placeholder: 'Select org…' }];

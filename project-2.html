@@ -32,13 +32,15 @@
     }
     
     .glass-panel {
-      background: var(--glass-bg);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-      border: 1px solid var(--glass-border);
-      border-radius: 24px;
-      padding: 20px;
-      box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.2));
+      backdrop-filter: blur(40px) saturate(180%);
+      -webkit-backdrop-filter: blur(40px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      border-radius: 28px;
+      padding: 24px;
+      box-shadow: 
+        0 8px 32px 0 rgba(31, 38, 135, 0.1),
+        inset 0 1px 1px rgba(255, 255, 255, 0.3);
       pointer-events: auto;
     }
     
@@ -54,12 +56,17 @@
     ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 10px; }
     .dark-mode ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); }
     
-    .search-input { width: 100%; border: none; background: rgba(0,0,0,0.05); padding: 12px 16px; border-radius: 12px; font-size: 16px; outline: none; margin-bottom: 16px; }
-    .search-input:focus { background: rgba(0,0,0,0.08); }
+    .search-input { width: 100%; border: none; background: rgba(0,0,0,0.05); padding: 14px 18px; border-radius: 18px; font-size: 16px; outline: none; margin-bottom: 16px; transition: all 0.2s; }
+    .search-input:focus { background: rgba(0,0,0,0.08); box-shadow: 0 0 0 1px rgba(0,0,0,0.05); }
     
-    .list-item { padding: 12px; border-radius: 12px; cursor: pointer; transition: background 0.2s; display: flex; justify-content: space-between; align-items: center; }
-    .list-item:hover { background: rgba(0,0,0,0.04); }
-    .list-item.active { background: white; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+    .list-item { padding: 12px; border-radius: 16px; cursor: pointer; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); display: flex; justify-content: space-between; align-items: center; border: 1px solid transparent; }
+    .list-item:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.1); }
+    .list-item.active { 
+      background: rgba(255, 255, 255, 0.15); 
+      backdrop-filter: blur(10px);
+      border-color: rgba(255, 255, 255, 0.2);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05); 
+    }
     
     .bottom-bar { display: flex; justify-content: center; margin-top: 12px; pointer-events: none; z-index: 30; }
     .action-island { display: flex; gap: 12px; padding: 8px; border-radius: 100px; pointer-events: auto; }
@@ -103,16 +110,16 @@
     .form-group { margin-bottom: 20px; }
     .form-label { display: block; font-size: 11px; font-weight: 600; color: #8E8E93; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
     .form-input {
-      width: 100%; background: #F2F2F7; border: 1px solid #E5E5EA; border-radius: 12px;
+      width: 100%; background: #F2F2F7; border: 1px solid #E5E5EA; border-radius: 16px;
       padding: 14px 16px; color: #1C1C1E; font-size: 15px; font-family: inherit; outline: none; transition: border-color 0.2s, box-shadow 0.2s;
     }
     .form-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255, 193, 6, 0.25); }
 
     .modal-actions { display: flex; gap: 12px; margin-top: 32px; }
-    .btn-cancel { flex: 1; background: transparent; border: 1px solid #D1D1D6; color: #1C1C1E; border-radius: 12px; padding: 14px; font-weight: 500; font-size: 15px; cursor: pointer; transition: background 0.2s; }
+    .btn-cancel { flex: 1; background: transparent; border: 1px solid #D1D1D6; color: #1C1C1E; border-radius: 16px; padding: 14px; font-weight: 500; font-size: 15px; cursor: pointer; transition: background 0.2s; }
     .btn-cancel:hover { background: #F2F2F7; }
-    .btn-submit { flex: 2; background: linear-gradient(180deg, #FFD046 0%, #FFB600 100%); border: 1px solid #E5A400; color: #000; border-radius: 12px; padding: 14px; font-weight: 600; font-size: 15px; cursor: pointer; transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1); box-shadow: 0 4px 14px rgba(255, 193, 6, 0.3), inset 0 1px 0 rgba(255,255,255,0.4); }
-    .btn-submit:hover { transform: translateY(-1px); }
+    .btn-submit { flex: 2; background: linear-gradient(180deg, #FFD046 0%, #FFB600 100%); border: 1px solid #E5A400; color: #000; border-radius: 18px; padding: 16px; font-weight: 600; font-size: 15px; cursor: pointer; transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1); box-shadow: 0 4px 14px rgba(255, 193, 6, 0.3), inset 0 1px 0 rgba(255,255,255,0.4); }
+    .btn-submit:hover { transform: translateY(-1.5px); box-shadow: 0 6px 20px rgba(255, 193, 6, 0.4), inset 0 1px 0 rgba(255,255,255,0.4); }
     .btn-submit:active { transform: translateY(1px); }
     .btn-submit:focus { outline: none; }
     
@@ -135,10 +142,20 @@
       --text-muted: #A1A1AA;
       color: var(--text);
     }
-    .dark-mode .glass-panel { background: var(--glass-bg); border-color: var(--glass-border); }
-    .dark-mode .search-input { background: rgba(255, 255, 255, 0.08); color: #FFF; }
+    .dark-mode .glass-panel { 
+      background: linear-gradient(135deg, rgba(20, 20, 24, 0.7), rgba(10, 10, 12, 0.4)); 
+      border: 1px solid rgba(255, 255, 255, 0.15); 
+      box-shadow: 
+        0 8px 32px 0 rgba(0, 0, 0, 0.5),
+        inset 0 1px 1px rgba(255, 255, 255, 0.1);
+    }
+    .dark-mode .search-input { background: rgba(255, 255, 255, 0.05); color: #FFF; border: 1px solid rgba(255, 255, 255, 0.1); }
     .dark-mode .search-input::placeholder { color: #A1A1AA; }
-    .dark-mode .list-item.active { background: rgba(255, 255, 255, 0.1); box-shadow: none; }
+    .dark-mode .list-item.active { 
+      background: rgba(255, 255, 255, 0.1); 
+      border-color: rgba(255, 255, 255, 0.2);
+      box-shadow: 0 8px 16px rgba(0,0,0,0.2); 
+    }
     .dark-mode .list-item:hover { background: rgba(255, 255, 255, 0.05); }
     .dark-mode .btn-icon { background: #27272A; color: #FAFAFA; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
     .dark-mode .btn-icon.primary { background: linear-gradient(180deg, #FFD046 0%, #FFB600 100%); border: 1px solid #E5A400; color: #000; box-shadow: 0 4px 12px rgba(255, 193, 6, 0.3), inset 0 1px 0 rgba(255,255,255,0.4); }
@@ -164,9 +181,9 @@
     .dark-mode .btn-edit:hover { background: rgba(255,255,255,0.1); }
     
     /* Chat System */
-    .chat-bubble { max-width: 80%; padding: 12px 16px; font-size: 14px; line-height: 1.4; }
-    .chat-bubble.received { align-self: flex-start; background: #F2F2F7; color: #000; borderRadius: 18px 18px 18px 4px; }
-    .chat-bubble.sent { align-self: flex-end; background: var(--accent); color: #000; borderRadius: 18px 18px 4px 18px; fontWeight: 500; }
+    .chat-bubble { max-width: 80%; padding: 14px 18px; font-size: 14.5px; line-height: 1.5; }
+    .chat-bubble.received { align-self: flex-start; background: #F2F2F7; color: #000; border-radius: 20px 20px 20px 4px; }
+    .chat-bubble.sent { align-self: flex-end; background: var(--accent); color: #000; border-radius: 20px 20px 4px 20px; font-weight: 600; }
     
     .dark-mode .chat-sheet { background: #1C1C1E; }
     .dark-mode .chat-bubble.received { background: #2C2C2E; color: #FFF; }
@@ -185,6 +202,43 @@
     
     .live-truck-marker .marker-inner {
       animation: pulse 2s infinite ease-in-out;
+    }
+
+    .clay-card {
+      background: rgba(255, 255, 255, 0.9);
+      border-radius: 32px;
+      box-shadow: 
+        20px 20px 40px rgba(0, 0, 0, 0.06),
+        -20px -20px 40px rgba(255, 255, 255, 1),
+        inset 12px 12px 24px rgba(0, 0, 0, 0.02),
+        inset -12px -12px 24px rgba(255, 255, 255, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      padding: 20px;
+      transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .dark-mode .clay-card {
+      background: #27272A;
+      box-shadow: 
+        20px 20px 40px rgba(0, 0, 0, 0.4),
+        -15px -15px 35px rgba(255, 255, 255, 0.05),
+        inset 10px 10px 20px rgba(0, 0, 0, 0.3),
+        inset -10px -10px 20px rgba(255, 255, 255, 0.05);
+      border-color: rgba(255, 255, 255, 0.08);
+    }
+    
+    .clay-card::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle, rgba(255,255,255,0.4) 0%, transparent 60%);
+      pointer-events: none;
+      opacity: 0.5;
     }
 
     /* Desktop Scaling */
@@ -210,10 +264,10 @@
   };
 
   const MARKER_ICONS = {
-    Location: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"></path><path d="M9 8h1"></path><path d="M9 12h1"></path><path d="M9 16h1"></path><path d="M14 8h1"></path><path d="M14 12h1"></path><path d="M14 16h1"></path><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"></path></svg>`,
-    Truck: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>`,
-    Employee: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>`,
-    Tool: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-5-5a4.5 4.5 0 0 0-6.36-6.36l5 5a4.5 4.5 0 0 0 6.36 6.36Z"></path><path d="m11.3 22-5-5A4.5 4.5 0 0 1 12.66 10.64l5 5A4.5 4.5 0 0 1 11.3 22Z"></path></svg>`
+    Location: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg>`,
+    Truck: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-5l-4-4h-3"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>`,
+    Employee: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+    Tool: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>`
   };
 
   const LOCATIONS = [
@@ -474,14 +528,14 @@
                   3 <span style={{ fontSize: '13px', fontWeight: 500, color: '#8E8E93' }}>/ 5 total</span>
                 </div>
               </div>
-              <div style={{ flex: 1, background: 'linear-gradient(145deg, #FFF 0%, #F9F9F8 100%)', border: '1px solid rgba(0,0,0,0.06)', borderRadius: '16px', padding: '16px', boxShadow: '0 4px 12px rgba(0,0,0,0.02), inset 0 2px 0 rgba(255,255,255,1)' }} className="dark-mode-card">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+              <div style={{ flex: 1 }} className="clay-card dark-mode-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', position: 'relative', zIndex: 1 }}>
                   <div style={{ fontSize: '11px', color: '#8E8E93', textTransform: 'uppercase', fontWeight: 600, letterSpacing: '0.5px' }}>Tools to Pickup</div>
                   <div style={{ background: 'rgba(0,0,0,0.04)', color: '#111', padding: '4px', borderRadius: '8px' }}>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
                   </div>
                 </div>
-                <div style={{ fontSize: '28px', fontWeight: 700, color: '#111', lineHeight: '1', display: 'flex', alignItems: 'baseline', gap: '4px' }}>
+                <div style={{ fontSize: '28px', fontWeight: 700, color: '#111', lineHeight: '1', display: 'flex', alignItems: 'baseline', gap: '4px', position: 'relative', zIndex: 1 }}>
                   1,240 <span style={{ fontSize: '13px', fontWeight: 500, color: '#22C55E' }}>↑ 12%</span>
                 </div>
               </div>
@@ -696,11 +750,11 @@
                 width: '44px', height: '44px', borderRadius: '50%', 
                 background: 'linear-gradient(180deg, #FFD046 0%, #FFB600 100%)', 
                 border: '1px solid #E5A400', color: '#000', 
-                display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
+                display: 'grid', placeItems: 'center', cursor: 'pointer',
                 boxShadow: '0 4px 10px rgba(255, 193, 6, 0.3), inset 0 1px 0 rgba(255,255,255,0.4)',
-                transition: 'all 0.2s'
+                transition: 'all 0.2s', padding: 0
               }}>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block' }}><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
               </button>
             </div>
           </div>
@@ -867,7 +921,12 @@
     useEffect(() => {
       liveFleet.forEach(truck => {
         const marker = liveMarkersRef.current[`truck-${truck.id}`];
-        if (marker) marker.setLatLng(truck.coords);
+        if (marker) {
+          marker.setLatLng(truck.coords);
+          // Add transition to marker inner via style if not already there
+          const inner = marker.getElement()?.querySelector('.marker-inner');
+          if (inner) inner.style.transition = 'transform 0.1s linear, background-color 0.3s';
+        }
       });
       liveWorkers.forEach(worker => {
         const marker = liveMarkersRef.current[`worker-${worker.id}`];
@@ -882,17 +941,24 @@
     }, [mapStyle]);
 
     useEffect(() => {
-      if (instance.current && !isFleetOpen && !isRouteActive) instance.current.flyTo(selected.coords, 14, { duration: 1.2 });
+      if (instance.current && !isFleetOpen && !isRouteActive) {
+        instance.current.flyTo(selected.coords, 14, { 
+          duration: 0.8,
+          easeLinearity: 0.35
+        });
+      }
     }, [selected, isFleetOpen, isRouteActive]);
 
     const activeTruckMarker = useRef(null);
 
     useEffect(() => {
       if (!instance.current) return;
+      
       if (isFleetOpen || isRouteActive) {
         if (!routeLayerRef.current) {
           routeLayerRef.current = L.featureGroup().addTo(instance.current);
-        } else {
+        } else if (!isRouteActive) {
+          // Only clear if we are not in active route to prevent flicker
           routeLayerRef.current.clearLayers();
         }
         
@@ -910,14 +976,22 @@
           routeColor = '#A855F7';
         }
 
-        L.polyline(routeCoords, {
-          color: routeColor,
-          weight: 4,
-          opacity: 0.9,
-          dashArray: isRouteActive ? null : '8, 8',
-          lineCap: 'round',
-          lineJoin: 'round'
-        }).addTo(routeLayerRef.current);
+        // Only draw polyline if it doesn't exist or truck changed
+        const existingPolyline = routeLayerRef.current.getLayers().find(l => l instanceof L.Polyline);
+        if (!existingPolyline || existingPolyline.options.color !== routeColor) {
+          routeLayerRef.current.clearLayers();
+          L.polyline(routeCoords, {
+            color: routeColor,
+            weight: 4,
+            opacity: 0.9,
+            dashArray: isRouteActive ? null : '8, 8',
+            lineCap: 'round',
+            lineJoin: 'round'
+          }).addTo(routeLayerRef.current);
+          
+          // Only fitBounds once when route changes
+          instance.current.fitBounds(routeLayerRef.current.getBounds(), { padding: [80, 80], maxZoom: 12, animate: true });
+        }
 
         // Moving Truck Animation
         if (isRouteActive && routeCoords.length > 0) {
@@ -925,7 +999,7 @@
           const currentPos = routeCoords[idx];
           const truckIcon = L.divIcon({
             className: 'moving-truck-marker',
-            html: `<div style="background: white; padding: 6px; border-radius: 50%; box-shadow: 0 4px 15px ${routeColor}66; border: 2px solid ${routeColor}; color: ${routeColor}; display: flex; align-items: center; justify-content: center; transform: scale(1.2); transition: all 0.8s linear;">${MARKER_ICONS.Truck}</div>`,
+            html: `<div style="background: white; padding: 6px; border-radius: 50%; box-shadow: 0 4px 15px ${routeColor}66; border: 2px solid ${routeColor}; color: ${routeColor}; display: flex; align-items: center; justify-content: center; transform: scale(1.2); transition: all 0.75s linear;">${MARKER_ICONS.Truck}</div>`,
             iconSize: [36, 36]
           });
           
@@ -935,8 +1009,6 @@
             activeTruckMarker.current = L.marker(currentPos, { icon: truckIcon }).addTo(routeLayerRef.current);
           }
         }
-        
-        instance.current.fitBounds(routeLayerRef.current.getBounds(), { padding: [80, 80], maxZoom: 5 });
       } else {
         if (routeLayerRef.current) {
           instance.current.removeLayer(routeLayerRef.current);
@@ -1041,53 +1113,7 @@
                   </div>
                   
                     <div style={{ flexShrink: 0 }}>
-                      <div style={{ display: 'flex', gap: '6px', marginBottom: '12px', background: 'var(--input-bg, rgba(0,0,0,0.05))', padding: '4px', borderRadius: '14px' }}>
-                        {['All', 'Active', 'Remote', 'Inactive', 'Routes'].map(f => {
-                          const count = f === 'Routes' ? 3 : (f === 'All' ? allItems.length : allItems.filter(l => l.status === f).length);
-                          const isActive = filter === f;
-                          return (
-                            <button 
-                              key={f} 
-                              onClick={() => setFilter(f)}
-                              style={{ 
-                                background: isActive ? '#FFF' : 'transparent',
-                                border: 'none',
-                                padding: '8px 12px',
-                                borderRadius: '10px',
-                                cursor: 'pointer',
-                                display: 'flex',
-                                flexDirection: 'column',
-                                alignItems: 'center',
-                                gap: '2px',
-                                transition: 'all 0.2s',
-                                minWidth: '60px',
-                                color: isActive ? '#000' : 'inherit',
-                                boxShadow: isActive ? '0 4px 12px rgba(0,0,0,0.15)' : 'none',
-                                fontWeight: 600, fontSize: '12px', fontFamily: 'inherit'
-                              }}
-                            >
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                {f !== 'All' && f !== 'Routes' && (
-                                  <div style={{ width: '4px', height: '4px', borderRadius: '50%', backgroundColor: STATUS_COLORS[f] }}></div>
-                                )}
-                                <span>{f}</span>
-                              </div>
-                              <span style={{ fontSize: '10px', opacity: isActive ? 0.8 : 0.4, fontWeight: 500 }}>{count}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                      
-                      <div style={{ padding: '0 8px', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <div style={{ width: '2px', height: '14px', background: 'var(--accent)', borderRadius: '1px' }}></div>
-                        <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 500 }}>
-                          {filter === 'All' && `Monitoring all ${LOCATIONS.length} global assets.`}
-                          {filter === 'Active' && `${LOCATIONS.filter(l => l.status === 'Active').length} units currently operational.`}
-                          {filter === 'Remote' && `${LOCATIONS.filter(l => l.status === 'Remote').length} teams connected externally.`}
-                          {filter === 'Inactive' && `${LOCATIONS.filter(l => l.status === 'Inactive').length} offline units requiring attention.`}
-                          {filter === 'Routes' && `3 active logistics corridors identified.`}
-                        </span>
-                      </div>
+
                     
                     <input type="text" className="search-input" placeholder="Search everywhere..." style={{ marginBottom: '12px' }} />
                   </div>
@@ -1130,13 +1156,15 @@
                           <div key={loc.id} className={`list-item ${selected.id === loc.id ? 'active' : ''}`} onClick={() => setSelected(loc)} style={{ position: 'relative', overflow: 'hidden' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', width: '100%' }}>
                               <div style={{ 
-                                width: '32px', height: '32px', borderRadius: '8px', 
-                                backgroundColor: isMoving ? 'var(--accent)' : (STATUS_COLORS[loc.status] + '15'), 
+                                width: '36px', height: '36px', borderRadius: '10px', 
+                                background: isMoving ? 'linear-gradient(135deg, #FFD046 0%, #FFB600 100%)' : `linear-gradient(135deg, ${STATUS_COLORS[loc.status]}15 0%, ${STATUS_COLORS[loc.status]}25 100%)`, 
                                 color: isMoving ? '#000' : STATUS_COLORS[loc.status],
                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                flexShrink: 0, transition: 'all 0.3s'
+                                flexShrink: 0, transition: 'all 0.3s',
+                                border: `1px solid ${isMoving ? '#E5A400' : STATUS_COLORS[loc.status] + '30'}`,
+                                boxShadow: isMoving ? '0 4px 10px rgba(255, 193, 6, 0.2)' : 'inset 0 1px 0 rgba(255,255,255,0.4)',
                               }}>
-                                <div dangerouslySetInnerHTML={{ __html: MARKER_ICONS[loc.type || 'Location'] }} style={{ display: 'flex' }} />
+                                <div dangerouslySetInnerHTML={{ __html: MARKER_ICONS[loc.type || 'Location'] }} style={{ display: 'flex', filter: isMoving ? 'none' : 'drop-shadow(0 1px 1px rgba(0,0,0,0.05))' }} />
                               </div>
                               <div style={{ flex: 1 }}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -1235,9 +1263,9 @@
                     <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px' }}>Battery</div>
                     <div style={{ fontSize: '20px', fontWeight: 700, color: selectedAsset === 2 ? '#EF4444' : 'var(--text)' }}>{selectedAsset === 2 ? '4%' : '82%'}</div>
                   </div>
-                  <div style={{ background: 'rgba(0,0,0,0.03)', padding: '16px', borderRadius: '16px' }}>
-                    <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px' }}>Temp</div>
-                    <div style={{ fontSize: '20px', fontWeight: 700 }}>24°C</div>
+                  <div className="clay-card dark-mode-card" style={{ padding: '16px' }}>
+                    <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px', position: 'relative', zIndex: 1 }}>Temp</div>
+                    <div style={{ fontSize: '20px', fontWeight: 700, position: 'relative', zIndex: 1 }}>24°C</div>
                   </div>
                 </div>
 
@@ -1280,11 +1308,11 @@
           
           <div className="bottom-bar">
             <div className="glass-panel action-island">
-              <button className="btn-icon" title="Menu" onClick={() => setIsMenuOpen(true)}>
-                <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 5h12M3 9h12M3 13h12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>
-              </button>
-              <button className="btn-icon primary" title="Add Org" onClick={() => setIsModalOpen(true)}>
+              <button className="btn-icon" title="Add Org" onClick={() => setIsModalOpen(true)}>
                 <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 3v12M3 9h12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
+              </button>
+              <button className="btn-icon primary" title="Menu" onClick={() => setIsMenuOpen(true)}>
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 5h12M3 9h12M3 13h12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>
               </button>
               <button className="btn-icon" title="Settings" onClick={() => setIsSettingsOpen(true)}>
                 <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="4" stroke="currentColor" strokeWidth="1.5"/><path d="M9 2v1.5M9 14.5V16M2 9h1.5M14.5 9H16M4 4l1 1M13 13l1 1M4 14l1-1M13 5l1-1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
